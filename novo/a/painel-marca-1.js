@@ -1502,3 +1502,50 @@ syncCRMView=function(){
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();
+
+// ══════ FICHA ENXUTA (28/11/2026, só no /novo/) ══════
+// Mesma ficha, menos rolagem: dados numa linha, campos recolhidos, salvar fixo no rodapé, histórico curto.
+function fichaEnxuta(){
+ const ed=document.getElementById('crm-editor');if(!ed||ed.hidden||ed.dataset.enxuta)return;
+ const form=ed.querySelector('#crm-form');if(!form)return;ed.dataset.enxuta='1';
+ // 1. dados e contato numa faixa só
+ const grids=[...ed.querySelectorAll(':scope > .ficha-grid')];
+ if(grids.length){
+  const itens=grids.flatMap(g=>[...g.querySelectorAll('.ficha-item')]).map(i=>[i.querySelector('span')?.textContent.trim()||'',i.querySelector('strong')?.textContent.trim()||'']);
+  const v=k=>(itens.find(([a])=>a.startsWith(k))||[])[1]||'';
+  const tel=v('Telefone'),mail=v('E-mail'),dig=tel.replace(/\D/g,'');
+  const linha=document.createElement('div');linha.className='ficha-linha';
+  linha.innerHTML='<p class="ficha-contato">'+(tel?'<a href="tel:'+esc(dig)+'">'+esc(tel)+'</a>':'')+(mail&&mail!=='-'?'<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>':'')+'</p>'+
+   '<p class="ficha-mini">'+[['Matrícula',v('Matrícula')],['Entrou',v('Entrou em')],['1ª vence',v('1ª mensalidade')],['AVA',v('Último acesso')]].filter(x=>x[1]).map(([a,b])=>'<span>'+a+' <strong>'+esc(b)+'</strong></span>').join('')+'</p>';
+  grids[0].before(linha);
+  grids.forEach(g=>{const h=g.previousElementSibling;if(h&&h.matches('h4.ficha-secao'))h.remove();g.remove();});
+ }
+ // etiquetas que repetem a faixa de dados
+ ed.querySelectorAll('.student-labels .crm-tag').forEach(t=>{if(/^Último acesso ao AVA|Vencimento previsto/.test(t.textContent.trim()))t.remove();});
+ const lab=ed.querySelector('.student-labels');if(lab&&!lab.children.length)lab.remove();
+ // 2. mensagem: sem a dica longa, texto mais baixo
+ ed.querySelectorAll('.cc-msgdica').forEach(e=>e.remove());
+ ed.querySelectorAll('.pv-txt').forEach(t=>t.rows=3);
+ ed.querySelector('.rapido small')?.remove();
+ // 3. campos do formulário recolhidos (os botões rápidos já preenchem)
+ const notas=form.querySelector('#crm-notes')?.closest('label'),salvar=form.querySelector('.crm-save-bar');
+ const campos=[...form.children].filter(c=>c!==notas&&c!==salvar);
+ if(campos.length){
+  const det=document.createElement('details');det.className='ficha-ajustes';
+  const resumo=()=>{const g=id=>form.querySelector('#crm-'+id)?.value||'';const dm=x=>x?x.slice(8,10)+'/'+x.slice(5,7):'';return [g('edit-status'),g('next')?'retorno '+dm(g('next')):'',g('promised')?'prometeu '+dm(g('promised')):''].filter(Boolean).join(' · ');};
+  det.innerHTML='<summary>Situação e datas <span class="ficha-ajustes-resumo"></span></summary>';
+  const corpo=document.createElement('div');corpo.className='ficha-ajustes-corpo';campos.forEach(c=>corpo.append(c));det.append(corpo);
+  form.prepend(det);
+  const at=()=>{det.querySelector('.ficha-ajustes-resumo').textContent=resumo();};at();
+  form.addEventListener('input',at);form.addEventListener('change',at);
+  // botões que pedem uma data abrem os campos
+  ed.querySelector('.rapido')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTimeout(()=>{at();if(/Prometeu|Agendei/.test(b.textContent)){det.open=true;(b.textContent.includes('Prometeu')?form.querySelector('#crm-promised'):form.querySelector('#crm-next'))?.focus();}},0);});
+  form.addEventListener('submit',()=>setTimeout(()=>{const m=document.getElementById('crm-editor-message');if(m&&m.textContent.trim()&&!/salv/i.test(m.textContent))det.open=true;},50),true);
+ }
+ salvar?.classList.add('ficha-salvar-fixo');
+ // 4. histórico: só os 2 últimos, o resto num botão
+ const itensH=[...ed.querySelectorAll('#crm-hist .hist-list > li')];
+ if(itensH.length>2){itensH.slice(2).forEach(li=>li.hidden=true);const b=document.createElement('button');b.type='button';b.className='btn btn-gh btn-sm hist-mais';b.textContent='Ver todo o histórico ('+itensH.length+')';b.onclick=()=>{itensH.forEach(li=>li.hidden=false);b.remove();};ed.querySelector('#crm-hist .hist-list').after(b);}
+}
+const _drawEditorEnxuta=drawEditor;
+drawEditor=function(){const r=_drawEditorEnxuta.apply(this,arguments);const ed=document.getElementById('crm-editor');if(ed)delete ed.dataset.enxuta;setTimeout(fichaEnxuta,0);return r;};
