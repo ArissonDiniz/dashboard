@@ -2,6 +2,58 @@
 // Sem nada salvo no banco para uma situação, valem as versões padrão abaixo.
 (function(){
 'use strict';
+window.MsgFab=function(SIT,PADRAO,MARCAS,EXEMPLO){
+let salvas={};
+let ed={sit:SIT[0][0],lista:[],sujo:false};
+function versoes(sit){const s=salvas[sit]?.versoes;return s&&s.length?s:PADRAO[sit]||[];}
+// troca as marcas pelo valor; sem curso, some também a palavra antes dele ("em", "de", "sobre")
+function preencher(t,ctx){
+  let s=String(t||'');
+  if(!ctx.curso)s=s.replace(/\s+(?:no curso de|pelo curso de|o curso de|em|de|sobre)\s+\{curso\}/gi,'').replace(/\{curso\}/g,'o curso');
+  s=s.replace(/\{(\w+)\}/g,(m,k)=>k in ctx?(ctx[k]||''):m);
+  return s.replace(/[ \t]{2,}/g,' ').replace(/\s+([.,!?])/g,'$1').trim();
+}
+async function carregar(){try{const {data,error}=await db.rpc('crm_templates_list');if(!error)salvas=data||{};}catch{}}
+
+// ---------- editor (só administrador) ----------
+function editor(el){
+  el.innerHTML='<div class="cm-wrap"><div class="cm-lado"><h4>Situações</h4><ul class="cm-sits">'+SIT.map(([k,n])=>'<li><button type="button" data-k="'+k+'" aria-pressed="'+(k===ed.sit)+'">'+esc(n)+'<small>'+versoes(k).length+' versões'+(salvas[k]?' · editada':'')+'</small></button></li>').join('')+'</ul></div>'+
+    '<div class="cm-main" id="cm-main"></div></div>';
+  el.querySelector('.cm-sits').addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===ed.sit)return;
+    if(ed.sujo&&!(await caixa('Você mudou as versões desta situação e não salvou.',{titulo:'Mensagens não salvas',ok:'Descartar',cancelar:'Voltar',perigo:true})))return;
+    ed.sit=b.dataset.k;editor(el);});
+  ed.lista=versoes(ed.sit).map(v=>({titulo:v.titulo||'',texto:v.texto}));ed.sujo=false;principal(el);
+}
+function principal(el){
+  const m=el.querySelector('#cm-main'),nome=SIT.find(s=>s[0]===ed.sit)[1],sv=salvas[ed.sit];
+  m.innerHTML='<h4>'+esc(nome)+'</h4><p class="cc-p-legenda">'+(sv?'Editada por '+esc(sv.por||'?')+' em '+new Date(sv.em).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'Versões padrão do painel.')+' O consultor escolhe a versão na ficha.</p>'+
+    ed.lista.map((v,i)=>'<div class="cm-versao"><div class="cm-v-topo"><label>Nome da versão<input data-i="'+i+'" data-c="titulo" maxlength="60" value="'+esc(v.titulo)+'" placeholder="Versão '+(i+1)+'"></label><button type="button" class="btn btn-gh btn-sm" data-del="'+i+'"'+(ed.lista.length<2?' disabled':'')+'>Apagar</button></div>'+
+      '<label class="cm-texto">Texto<textarea data-i="'+i+'" data-c="texto" rows="4" maxlength="1500">'+esc(v.texto)+'</textarea></label>'+
+      '<p class="cm-prev"><span>Como fica:</span> '+esc(exemplo(v.texto))+'</p></div>').join('')+
+    '<div class="cm-acoes">'+(ed.lista.length<10?'<button type="button" class="btn btn-gh" id="cm-add">+ Nova versão</button>':'')+(sv?'<button type="button" class="btn btn-gh" id="cm-reset">Voltar ao padrão</button>':'')+'<button type="button" class="btn" id="cm-salvar">Salvar mensagens</button></div><p id="cm-msg" class="cc-msg" role="status" aria-live="polite"></p>'+
+    '<details class="cm-marcas" open><summary>Marcas que o painel preenche sozinho</summary><ul>'+MARCAS.map(([k,d])=>'<li><code>'+k+'</code> '+esc(d)+'</li>').join('')+'</ul></details>';
+  m.oninput=e=>{const t=e.target;if(t.dataset.i===undefined)return;ed.lista[+t.dataset.i][t.dataset.c]=t.value;ed.sujo=true;
+    if(t.dataset.c==='texto')t.closest('.cm-versao').querySelector('.cm-prev').innerHTML='<span>Como fica:</span> '+esc(exemplo(t.value));};
+  m.onclick=async e=>{
+    const d=e.target.closest('[data-del]');if(d){ed.lista.splice(+d.dataset.del,1);ed.sujo=true;principal(el);return;}
+    if(e.target.id==='cm-add'){ed.lista.push({titulo:'',texto:''});ed.sujo=true;principal(el);m.querySelectorAll('textarea')[ed.lista.length-1].focus();return;}
+    if(e.target.id==='cm-reset'){if(await caixa('As versões desta situação voltam a ser as padrão do painel.',{titulo:'Voltar ao padrão?',ok:'Voltar ao padrão'}))salvar(el,[]);return;}
+    if(e.target.id==='cm-salvar'){const l=ed.lista.map((v,i)=>({titulo:v.titulo.trim()||'Versão '+(i+1),texto:v.texto.trim()}));
+      if(l.some(v=>v.texto.length<5)){m.querySelector('#cm-msg').textContent='Tem versão sem texto. Escreva ou apague.';return;}salvar(el,l);}
+  };
+}
+async function salvar(el,lista){
+  const msgEl=el.querySelector('#cm-msg');msgEl.textContent='Salvando...';
+  try{const {error}=await db.rpc('crm_templates_save',{p_situacao:ed.sit,p_versoes:lista});if(error)throw error;
+    await carregar();editor(el);el.querySelector('#cm-msg').textContent='Mensagens salvas. Já valem para toda a equipe.';el.querySelector('#cm-msg').className='cc-msg cc-msg-ok';
+  }catch(e){msgEl.textContent='Não salvou: '+e.message;}
+}
+function exemplo(t){return preencher(t,EXEMPLO(primeiroNome()));}
+function primeiroNome(){const p=String(currentProfile?.name||'Ana').trim().split(/\s+/)[0];return p.charAt(0).toUpperCase()+p.slice(1).toLowerCase();}
+
+return {SIT,versoes,preencher,carregar,editor,sujo:()=>ed.sujo};
+
+};
 const SIT=[
   ['ins_novo','Inscrito: primeiro contato'],
   ['ins_segunda','Inscrito: segunda graduação'],
@@ -86,7 +138,6 @@ const PADRAO={
   ]
 };
 const MARCAS=[['{nome}','primeiro nome da pessoa'],['{consultor}','seu primeiro nome'],['{polo}','nome do polo'],['{curso}','curso da pessoa'],['{apresentacao}','“Aqui é Ana, do time comercial da UNIASSELVI polo Rio Branco.”'],['{objetivo}','“garantir sua vaga em Pedagogia” (inscrito) ou “começar sua graduação neste semestre” (lead)'],['{de_volta}','“Que bom ter você de volta!” só para quem já tinha se inscrito antes']];
-let salvas={};
 
 function situacao(r){
   const of=String(r.offer||'').toLowerCase(),orig=String(r.origin||'').toLowerCase();
@@ -107,52 +158,6 @@ function situacao(r){
   if(orig.includes('indica'))return 'lead_indicacao';
   return 'lead_geral';
 }
-function versoes(sit){const s=salvas[sit]?.versoes;return s&&s.length?s:PADRAO[sit]||[];}
-// troca as marcas pelo valor; sem curso, some também a palavra antes dele ("em", "de", "sobre")
-function preencher(t,ctx){
-  let s=String(t||'');
-  if(!ctx.curso)s=s.replace(/\s+(?:no curso de|pelo curso de|o curso de|em|de|sobre)\s+\{curso\}/gi,'').replace(/\{curso\}/g,'o curso');
-  s=s.replace(/\{(\w+)\}/g,(m,k)=>k in ctx?(ctx[k]||''):m);
-  return s.replace(/[ \t]{2,}/g,' ').replace(/\s+([.,!?])/g,'$1').trim();
-}
-async function carregar(){try{const {data,error}=await db.rpc('crm_templates_list');if(!error)salvas=data||{};}catch{}}
-
-// ---------- editor (só administrador) ----------
-let ed={sit:SIT[0][0],lista:[],sujo:false};
-function editor(el){
-  el.innerHTML='<div class="cm-wrap"><div class="cm-lado"><h4>Situações</h4><ul class="cm-sits">'+SIT.map(([k,n])=>'<li><button type="button" data-k="'+k+'" aria-pressed="'+(k===ed.sit)+'">'+esc(n)+'<small>'+versoes(k).length+' versões'+(salvas[k]?' · editada':'')+'</small></button></li>').join('')+'</ul></div>'+
-    '<div class="cm-main" id="cm-main"></div></div>';
-  el.querySelector('.cm-sits').addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===ed.sit)return;
-    if(ed.sujo&&!(await caixa('Você mudou as versões desta situação e não salvou.',{titulo:'Mensagens não salvas',ok:'Descartar',cancelar:'Voltar',perigo:true})))return;
-    ed.sit=b.dataset.k;editor(el);});
-  ed.lista=versoes(ed.sit).map(v=>({titulo:v.titulo||'',texto:v.texto}));ed.sujo=false;principal(el);
-}
-function principal(el){
-  const m=el.querySelector('#cm-main'),nome=SIT.find(s=>s[0]===ed.sit)[1],sv=salvas[ed.sit];
-  m.innerHTML='<h4>'+esc(nome)+'</h4><p class="cc-p-legenda">'+(sv?'Editada por '+esc(sv.por||'?')+' em '+new Date(sv.em).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'Versões padrão do painel.')+' O consultor escolhe a versão na ficha.</p>'+
-    ed.lista.map((v,i)=>'<div class="cm-versao"><div class="cm-v-topo"><label>Nome da versão<input data-i="'+i+'" data-c="titulo" maxlength="60" value="'+esc(v.titulo)+'" placeholder="Versão '+(i+1)+'"></label><button type="button" class="btn btn-gh btn-sm" data-del="'+i+'"'+(ed.lista.length<2?' disabled':'')+'>Apagar</button></div>'+
-      '<label class="cm-texto">Texto<textarea data-i="'+i+'" data-c="texto" rows="4" maxlength="1500">'+esc(v.texto)+'</textarea></label>'+
-      '<p class="cm-prev"><span>Como fica:</span> '+esc(exemplo(v.texto))+'</p></div>').join('')+
-    '<div class="cm-acoes">'+(ed.lista.length<10?'<button type="button" class="btn btn-gh" id="cm-add">+ Nova versão</button>':'')+(sv?'<button type="button" class="btn btn-gh" id="cm-reset">Voltar ao padrão</button>':'')+'<button type="button" class="btn" id="cm-salvar">Salvar mensagens</button></div><p id="cm-msg" class="cc-msg" role="status" aria-live="polite"></p>'+
-    '<details class="cm-marcas" open><summary>Marcas que o painel preenche sozinho</summary><ul>'+MARCAS.map(([k,d])=>'<li><code>'+k+'</code> '+esc(d)+'</li>').join('')+'</ul></details>';
-  m.oninput=e=>{const t=e.target;if(t.dataset.i===undefined)return;ed.lista[+t.dataset.i][t.dataset.c]=t.value;ed.sujo=true;
-    if(t.dataset.c==='texto')t.closest('.cm-versao').querySelector('.cm-prev').innerHTML='<span>Como fica:</span> '+esc(exemplo(t.value));};
-  m.onclick=async e=>{
-    const d=e.target.closest('[data-del]');if(d){ed.lista.splice(+d.dataset.del,1);ed.sujo=true;principal(el);return;}
-    if(e.target.id==='cm-add'){ed.lista.push({titulo:'',texto:''});ed.sujo=true;principal(el);m.querySelectorAll('textarea')[ed.lista.length-1].focus();return;}
-    if(e.target.id==='cm-reset'){if(await caixa('As versões desta situação voltam a ser as padrão do painel.',{titulo:'Voltar ao padrão?',ok:'Voltar ao padrão'}))salvar(el,[]);return;}
-    if(e.target.id==='cm-salvar'){const l=ed.lista.map((v,i)=>({titulo:v.titulo.trim()||'Versão '+(i+1),texto:v.texto.trim()}));
-      if(l.some(v=>v.texto.length<5)){m.querySelector('#cm-msg').textContent='Tem versão sem texto. Escreva ou apague.';return;}salvar(el,l);}
-  };
-}
-async function salvar(el,lista){
-  const msgEl=el.querySelector('#cm-msg');msgEl.textContent='Salvando...';
-  try{const {error}=await db.rpc('crm_templates_save',{p_situacao:ed.sit,p_versoes:lista});if(error)throw error;
-    await carregar();editor(el);el.querySelector('#cm-msg').textContent='Mensagens salvas. Já valem para toda a equipe.';el.querySelector('#cm-msg').className='cc-msg cc-msg-ok';
-  }catch(e){msgEl.textContent='Não salvou: '+e.message;}
-}
-function exemplo(t){return preencher(t,{nome:'Maria',consultor:primeiroNome(),polo:'Rio Branco',curso:'Pedagogia',apresentacao:'Aqui é '+primeiroNome()+', do time comercial da UNIASSELVI polo Rio Branco.',objetivo:'garantir sua vaga em Pedagogia',de_volta:''});}
-function primeiroNome(){const p=String(currentProfile?.name||'Ana').trim().split(/\s+/)[0];return p.charAt(0).toUpperCase()+p.slice(1).toLowerCase();}
-
-window.CCMSG={SIT,situacao,versoes,preencher,carregar,editor,sujo:()=>ed.sujo};
+const F=window.MsgFab(SIT,PADRAO,MARCAS,c=>({nome:'Maria',consultor:c,polo:'Rio Branco',curso:'Pedagogia',apresentacao:'Aqui é '+c+', do time comercial da UNIASSELVI polo Rio Branco.',objetivo:'garantir sua vaga em Pedagogia',de_volta:''}));
+window.CCMSG=Object.assign({situacao},F);
 })();

@@ -589,3 +589,19 @@ input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer}
 .cal-rodape{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--br2)}
 .cal-acao{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:34px;border-radius:999px;border:1.5px solid var(--br2);background:var(--branco);color:var(--preto);cursor:pointer}
 .cal-acao:hover{border-color:var(--preto)}
+
+/* Linha do acompanhamento abre a ficha ao clicar (28/11/2026) */
+tr.linha-abre{cursor:pointer;transition:background-color .15s ease}
+tr.linha-abre:hover{background:rgba(255,221,0,.12)}
+tr.linha-abre:focus-visible{outline:2px solid #231F20;outline-offset:-2px}
+
+/* Mais filtros com cara de botão e filtros ligados à vista (28/11/2026) */
+#crm-more>summary{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:1.5px solid #231F20;border-radius:10px;font-weight:600;cursor:pointer;background:#fff;list-style:none}
+#crm-more>summary::-webkit-details-marker{display:none}
+#crm-more>summary::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16l-6 8v5l-4 2v-7z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16l-6 8v5l-4 2v-7z'/%3E%3C/svg%3E") center/contain no-repeat}
+#crm-more>summary:hover{background:#FFF8CC}
+#crm-more[open]>summary{background:#FFDD00}
+.filtros-ativos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.filtro-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:0;background:#231F20;color:#FFDD00;font:inherit;font-weight:600;cursor:pointer}
+.filtro-chip:hover{background:#575756}
+.filtro-limpar{border:0;background:none;font:inherit;text-decoration:underline;cursor:pointer;color:#231F20;padding:6px}

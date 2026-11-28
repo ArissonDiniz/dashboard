@@ -41,7 +41,7 @@ window.APP_CONFIG = Object.freeze({
   if(!statuses.includes(d.status)||typeof d.notes!=='string'||d.notes.length>6000)throw Error('Confira status e observações (máximo de 6.000 caracteres).');
   if(!dateValid(d.lastContact)||!dateValid(d.nextContact)||d.lastContact>t)throw Error('Confira as datas; último contato não pode ser futuro.');
   if(!['Não contatado','Contato inexistente','Solicitou cancelamento','Cancelado','Aguardando convalidação','Aluno ProUni ou com bolsa 100%'].includes(d.status)&&!d.lastContact)throw Error('Informe a data do último contato.');
-  if(d.welcome==='Tentativa sem resposta'&&!['Contato inexistente','Solicitou cancelamento','Cancelado'].includes(d.status)&&(!d.nextContact||d.nextContact<t))throw Error('Agende o próximo contato para hoje ou uma data futura após a tentativa sem resposta.');
+  if((d.welcome==='Tentativa sem resposta'||d.outcome==='Sem resposta')&&d.lastContact===t&&!['Contato inexistente','Solicitou cancelamento','Cancelado'].includes(d.status)&&(!d.nextContact||d.nextContact<=t))throw Error('Sem resposta hoje: agende o próximo contato para amanhã ou depois.');
   if(d.status==='Retornar depois'&&!d.nextContact)throw Error('Informe a data de retorno.');
   if(d.nextContact&&d.lastContact&&d.nextContact<d.lastContact)throw Error('Retorno anterior ao contato.');return d;
  }
@@ -792,7 +792,7 @@ function drawCRM(resetEditor=true){
   $c('page').textContent='Página '+(crm.page+1)+' de '+pages;
   $c('rows').innerHTML=crm.visible.slice(crm.page*50,crm.page*50+50).map((r,i)=>{
     const s=crmState(r),due=Core.due(s,today),label=due==='late'?' (atrasado)':due==='today'?' (hoje)':'';
-    return '<tr><td><strong>'+esc(r.NOME)+'</strong><br>'+esc(r.CODIGO_ALUNO||r._key)+'</td><td>'+esc(r.NOME_DO_CURSO)+'<br>'+esc(r.NOME_DO_POLO)+'</td><td>'+situacaoCelula(r,s,today)+'</td><td>'+esc(displayDate(s.lastContact))+'</td><td style="color:'+(due==='late'?'var(--r)':due==='today'?'var(--o)':'inherit')+'">'+esc(displayDate(s.nextContact)+label)+'</td><td><button class="btn btn-sm btn-gh" onclick="editCRM('+ (crm.page*50+i)+')">Atender</button></td></tr>';
+    return '<tr class="linha-abre" tabindex="0" title="Abrir a ficha" onclick="if(!event.target.closest(\'a,button\'))editCRM('+(crm.page*50+i)+')" onkeydown="if(event.key===\'Enter\'&&event.target===this)editCRM('+(crm.page*50+i)+')"><td><strong>'+esc(r.NOME)+'</strong><br>'+esc(r.CODIGO_ALUNO||r._key)+'</td><td>'+esc(r.NOME_DO_CURSO)+'<br>'+esc(r.NOME_DO_POLO)+'</td><td>'+situacaoCelula(r,s,today)+'</td><td>'+esc(displayDate(s.lastContact))+'</td><td style="color:'+(due==='late'?'var(--r)':due==='today'?'var(--o)':'inherit')+'">'+esc(displayDate(s.nextContact)+label)+'</td><td><button class="btn btn-sm btn-gh" onclick="editCRM('+ (crm.page*50+i)+')">Atender</button></td></tr>';
   }).join('')||'<tr><td colspan="6">Nenhum aluno encontrado com estes filtros.</td></tr>';
   if(resetEditor&&!crm.edit)$c('editor').hidden=true;
 }
@@ -817,7 +817,7 @@ function drawEditor(r,history){
 async function cancelEditCRM(){if(crm.saving)return;if(crm.dirty&&!(await caixa('Descartar alterações não salvas?',{titulo:'Alterações não salvas',ok:'Descartar',cancelar:'Continuar editando',perigo:true})))return;crm.dirty=false;crm.edit=null;crm.historyToken++;$c('editor').hidden=true;messageCRM('');}
 async function saveCRM(){
   if(crm.saving||!crm.edit)return;
-  let draft;try{draft=Core.draft({status:$c('edit-status').value,notes:$c('notes').value,lastContact:$c('last').value,nextContact:$c('next').value,welcome:$c('welcome').value,outcome:$c('outcome').value,promised:$c('promised').value,event:$c('event').value},crmToday());if(draft.outcome==='Prometeu pagamento'&&!draft.promised)throw Error('Informe a data prometida de pagamento.');if(draft.event==='contact'&&!draft.lastContact)throw Error('Informe a data do contato');}catch(e){messageCRM(e.message);return;}
+  let draft;try{draft=Core.draft({status:$c('edit-status').value,notes:$c('notes').value,lastContact:$c('last').value,nextContact:$c('next').value,welcome:$c('welcome').value,outcome:$c('outcome').value,promised:$c('promised').value,event:$c('event').value},crmToday());if(draft.outcome==='Prometeu pagamento'&&!draft.promised)throw Error('Informe a data prometida de pagamento.');if(draft.promised&&draft.promised<crmToday()&&draft.promised!==(crmState(crm.edit).promised||''))throw Error('A data que o aluno prometeu pagar não pode ser no passado.');if(draft.event==='contact'&&!draft.lastContact)throw Error('Informe a data do contato');}catch(e){messageCRM(e.message);return;}
   const body=JSON.stringify({key:crm.edit._key,version:crm.editVersion,draft});
   if(body!==crm.requestBody){crm.requestId=crypto.randomUUID();crm.requestBody=body;}
   crm.saving=true;crm.dirty=true;$c('form').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=true);messageCRM('Salvando...');
@@ -986,7 +986,7 @@ function openQueue(key){openCRM('ativos',true);$c('priority').value=key;filterCR
 function compactLabels(r){let parts=[];if(Core.academicNote(r))parts.push('Indicação de nota');if(r._credit===true)parts.push('Aproveitamento');return (parts.length?'<small class="academic-line">'+esc(parts.join(', '))+'</small>':'')+'<small class="academic-line last-access">Último acesso ao AVA: '+esc(r._lastAccess?displayDate(r._lastAccess):'não informado no relatório')+'</small>'+dueLabel(r);}
 function crmView(key){if(crm.edit){cancelEditCRM();if(crm.edit)return;}if(key!=='cancel'&&$c('status').value==='Cancelado')$c('status').value='';$c('payment').value=key==='welcome'?'ativos':key;$c('priority').value=key==='welcome'?'welcome':'';['academic','credit','due'].forEach(id=>$c(id).value='');filterCRM();}
 function resetCRMFilters(){['search','status','priority','academic','credit','due','promise-month','promise-state'].forEach(id=>$c(id).value='');$c('polo').value='TODOS';$c('period').value='all';$c('payment').value='total';$c('order').value='priority';filterCRM();}
-function syncCRMView(){const key=$c('priority').value==='welcome'?'welcome':$c('payment').value;document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.view===key)));const n=['academic','credit','due','priority','promise-month','promise-state'].filter(id=>$c(id).value).length;$c('filter-count').textContent=n?'('+n+' ativos)':'';$c('polo').parentElement.hidden=snapshot.polos.length===1;$c('quick').hidden=$c('payment').value!=='naoPaga';document.querySelectorAll('[data-quick]').forEach(e=>e.setAttribute('aria-pressed',String($c(e.dataset.quick).value===e.dataset.value)));}
+function syncCRMView(){const key=$c('priority').value==='welcome'?'welcome':$c('payment').value;document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.view===key)));const n=['academic','credit','due','priority','promise-month','promise-state'].filter(id=>$c(id).value).length;$c('filter-count').textContent=n?'('+n+(n===1?' ativo)':' ativos)'):'';$c('polo').parentElement.hidden=snapshot.polos.length===1;$c('quick').hidden=$c('payment').value!=='naoPaga';document.querySelectorAll('[data-quick]').forEach(e=>e.setAttribute('aria-pressed',String($c(e.dataset.quick).value===e.dataset.value)));}
 function rankJump(end){const el=document.getElementById('rank-scroll');if(end&&!rankExpanded&&document.getElementById('rank-rest').children.length)toggleRankMore();el.scrollTo({top:end?el.scrollHeight:0,behavior:'smooth'});}
 const originalRankToggle=toggleRankMore;
 toggleRankMore=function(){originalRankToggle();document.getElementById('rank-more-btn').setAttribute('aria-expanded',String(rankExpanded));if(!rankExpanded)rankJump(false);};
@@ -1452,4 +1452,29 @@ fichaDados=function(r){
  const h=_fichaDadosJ(r);
  const i=h.indexOf('</div>');
  return i>0?h.slice(0,i+6)+jornadaHTML(r)+h.slice(i+6):jornadaHTML(r)+h;
+};
+
+// ══════ CORREÇÕES 28/11/2026 ══════
+// Marcou "sem resposta" à mão: o retorno vai para amanhã (antes podia ficar para hoje e já aparecer como retorno do dia).
+document.addEventListener('change',e=>{
+ const id=e.target&&e.target.id;if(id!=='crm-outcome'&&id!=='crm-welcome')return;
+ const v=e.target.value;if(v!=='Sem resposta'&&v!=='Tentativa sem resposta')return;
+ const hoje=crmToday(),n=$c('next'),l=$c('last');
+ if(l&&!l.value)l.value=hoje;
+ if(n&&(!n.value||n.value<=hoje))n.value=Core.plus(hoje,1);
+},true);
+
+// Filtros ligados aparecem como etiquetas ao lado de "Mais filtros", com ✕ para tirar (28/11/2026)
+const FILTROS_EXTRAS=[['academic','Acadêmico'],['credit','Crédito'],['due','Retorno'],['priority','Prioridade'],['promise-month','Mês da promessa'],['promise-state','Promessa']];
+function limparFiltro(id){const e=$c(id);if(!e)return;e.value='';e.dispatchEvent(new Event('change',{bubbles:true}));if(typeof filterCRM==='function')filterCRM();}
+function limparFiltros(){FILTROS_EXTRAS.forEach(([id])=>{const e=$c(id);if(e)e.value='';});if(typeof filterCRM==='function')filterCRM();}
+const _syncCRMViewV1=syncCRMView;
+syncCRMView=function(){
+ _syncCRMViewV1.apply(this,arguments);
+ const det=document.getElementById('crm-more');if(!det)return;
+ let box=document.getElementById('crm-filtros-ativos');
+ if(!box){box=document.createElement('div');box.id='crm-filtros-ativos';box.className='filtros-ativos';det.after(box);}
+ const ativos=FILTROS_EXTRAS.filter(([id])=>$c(id)&&$c(id).value).map(([id,nome])=>{const e=$c(id),txt=e.selectedOptions?.[0]?.textContent||e.value;return '<button type="button" class="filtro-chip" onclick="limparFiltro(\''+id+'\')" aria-label="Tirar o filtro '+esc(nome)+': '+esc(txt)+'">'+esc(txt)+' <span aria-hidden="true">✕</span></button>';});
+ box.innerHTML=ativos.join('')+(ativos.length>1?'<button type="button" class="filtro-limpar" onclick="limparFiltros()">Limpar filtros</button>':'');
+ box.hidden=!ativos.length;
 };

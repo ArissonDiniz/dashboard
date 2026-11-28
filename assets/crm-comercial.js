@@ -76,6 +76,8 @@ function filtered(){
   return out;
 }
 
+// nome vazio ou só pontuação no portal
+function nomeOk(v){return /[A-Za-zÀ-ÿ]/.test(String(v||''))?v:'Sem nome no cadastro';}
 // ---------- mensagem pronta ----------
 // versão sugerida: muda a cada contato, para não mandar o mesmo texto duas vezes
 function vSugerida(r){const n=CCMSG.versoes(CCMSG.situacao(r)).length||1;return (r.attempts||0)%n;}
@@ -132,6 +134,7 @@ function counts(){
 function render(){
   const c=counts();
   document.querySelectorAll('#cc-tabs [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cc.view);const k=b.querySelector('b');if(k)k.textContent=c[b.dataset.v];});
+  window.AREAS_badge?.('crm',c.fila,c.fila+' pessoas para chamar hoje');
   const fila=c.fila,feitos=cc.sum?.meus_hoje||0,total=feitos+fila,pct=total?Math.round(feitos*100/total):100;
   const chip=(v,t)=>'<button type="button" class="cc-chip'+(cc.view===v?' cc-ativo':'')+'" data-v="'+v+'" onclick="ccView(this.dataset.v)"'+(c[v]?'':' disabled')+'><strong>'+c[v]+'</strong> '+t+'</button>';
   const mm=cc.sum?.minhas_matriculas||0,ma=cc.sum?.minhas_aguardando||0;
@@ -166,7 +169,7 @@ function row(r){
   const i=cc.rows.indexOf(r),d=dias(r.created),cs=curso(r.course);
   const sub=r.kind==='inscrito'?(r.offer||'Inscrito'):(r.origin||'Lead');
   const wa=r.mobile?'<a class="btn btn-sm cc-wa" href="'+waLink(r)+'" target="_blank" rel="noopener noreferrer" onclick="ccOpened('+i+')" aria-label="Chamar '+esc(primeiro(r.name))+' no WhatsApp">WhatsApp</a>':'';
-  return '<tr'+(quente(r)?' class="cc-hot"':'')+' onclick="if(!event.target.closest(\'a,button\'))ccOpen('+i+')"><td><strong>'+esc(r.name)+'</strong><span class="cc-sub">'+(r.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(sub)+'</span></td>'+
+  return '<tr'+(quente(r)?' class="cc-hot"':'')+' onclick="if(!event.target.closest(\'a,button\'))ccOpen('+i+')"><td><strong>'+esc(nomeOk(r.name))+'</strong><span class="cc-sub">'+(r.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(sub)+'</span></td>'+
    '<td>'+(cs?esc(cs):'<span class="cc-muted">Curso não informado</span>')+'<span class="cc-sub">'+esc(poloNome(r.polo_id))+'</span></td>'+
    '<td class="cc-tempo">'+(d===null?'':(d===0?'Hoje':d===1?'Ontem':'Há '+d+' dias'))+'</td>'+
    '<td>'+tag(r)+(r.last_contact?'<span class="cc-sub">'+esc(primeiro(r.author)||'')+' em '+br(r.last_contact)+'</span>':'')+'</td>'+
@@ -205,7 +208,7 @@ function ficha(r){
     '<div class="cc-contato"><a class="btn btn-gh" href="tel:+55'+r.mobile+'">Ligar</a><button type="button" class="btn btn-gh" onclick="ccCopyMsg(this)">Copiar mensagem</button></div>':'';
   const btns=Object.keys(ST).filter(x=>x!=='Matrícula feita').map(s=>'<button type="button" class="cc-opt '+ST[s].cls+'" data-s="'+esc(s)+'" aria-pressed="false" onclick="ccPick(this)">'+esc(ST[s].btn||s)+'</button>').join('');
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
-   '<h3>'+esc(r.name)+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
+   '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
    (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+wa+
    (r.notes?'<p class="cc-ultima"><strong>Última anotação:</strong> '+esc(r.notes)+'</p>':'')+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
@@ -387,9 +390,10 @@ async function equipe(per){
 window.ccEquipe=p=>equipe(p);
 window.ccEquipeVer=async function(i){
   const t=cc.time[i],[de,ate]=periodo(cc.ePer),el=$('eq-det');if(!t||!el)return;
+  if(el.dataset.aberto===String(i)&&el.innerHTML){el.innerHTML='';el.dataset.aberto='';return;}el.dataset.aberto=i;
   el.innerHTML='<h4>'+esc(t.name)+'</h4><p class="cc-muted">Carregando...</p>';
   try{const {data,error}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:de,p_to:ate});if(error)throw error;
-    el.innerHTML='<h4>O que '+esc(primeiro(t.name))+' fez ('+NOMES_PER[cc.ePer].toLowerCase()+')</h4>'+(data.length?'<ol class="cc-hist">'+data.map(h=>'<li><strong>'+esc(h.name)+' · '+esc(rot(h.status))+(h.next&&h.status==='Retornar em outra data'?' ('+br(h.next)+')':'')+'</strong><span>'+(h.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(poloNome(h.polo_id))+' · '+new Date(h.at).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>'+(h.note?'<p>'+esc(h.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p class="cc-muted">Nada registrado.</p>');
+    el.innerHTML='<div class="cc-det-topo"><h4>O que '+esc(primeiro(t.name))+' fez ('+NOMES_PER[cc.ePer].toLowerCase()+')</h4><button type="button" class="btn btn-gh btn-sm" onclick="ccEquipeVer('+i+')">Recolher</button></div>'+(data.length?'<ol class="cc-hist">'+data.map(h=>'<li><strong>'+esc(h.name)+' · '+esc(rot(h.status))+(h.next&&h.status==='Retornar em outra data'?' ('+br(h.next)+')':'')+'</strong><span>'+(h.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(poloNome(h.polo_id))+' · '+new Date(h.at).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>'+(h.note?'<p>'+esc(h.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p class="cc-muted">Nada registrado.</p>');
     el.scrollIntoView({block:'start',behavior:'smooth'});
   }catch(e){el.innerHTML='<p>Não consegui carregar: '+esc(e.message)+'</p>';}
 };

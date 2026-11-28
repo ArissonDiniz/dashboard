@@ -235,3 +235,17 @@
 .cm-marcas ul{margin:8px 0 0;padding-left:18px;line-height:1.7}
 .cm-marcas code{background:#F1F1EF;padding:1px 6px;border-radius:6px;font-size:13.5px}
 @media (max-width:760px){.cm-wrap{grid-template-columns:1fr}}
+/* pós-venda: mensagem na ficha do acompanhamento */
+.pv-msgbox{margin-top:10px}
+.pv-sit{margin:0 0 8px;font-size:14px;color:var(--cinza)}
+.pv-msgbox .cc-msgtxt textarea{width:100%;line-height:1.5;resize:vertical}
+.pv-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pv-acoes .whatsapp-contact{margin:0}
+#pv-editor .cm-wrap{margin-top:4px}
+@media (max-width:720px){#pv-editor .cm-wrap{grid-template-columns:1fr}}
+#pv-editor .cm-versao input,#pv-editor .cm-versao textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;font-weight:400;color:var(--preto);padding:8px 10px;border:1.5px solid var(--br2);border-radius:10px;background:var(--branco);box-sizing:border-box}
+#pv-editor .cm-versao textarea{line-height:1.5;resize:vertical}
+.pv-msgbox .whatsapp-contact{background:var(--verde)!important;border-color:var(--verde)!important;color:var(--branco)!important;text-decoration:none;min-height:50px;margin-top:12px}
+.pv-msgbox .whatsapp-contact:hover{background:var(--preto)!important;border-color:var(--preto)!important}
+.pv-acoes .btn{flex:1;min-width:120px;justify-content:center;text-decoration:none;display:inline-flex;align-items:center}
+.cc-det-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}.cc-det-topo h4{margin:0}
