@@ -310,9 +310,11 @@ setInterval(()=>{
 async function silencioso(){
   try{const camp=document.getElementById('f-campaign')?.value||APP_CONFIG.campaign;cc.campaign=cc.campaign||camp;
     const {data,error}=await db.rpc('crm_list',{p_campaign:camp});if(error)return;novidades(data||[]);
-    if(!$('dialog')?.open)cc.rows=data||[];}catch{}
+    const antes=cc.rows;cc.rows=data||[];try{const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');}catch{}
+    if($('dialog')?.open)cc.rows=antes;}catch{}
 }
-setTimeout(()=>{if(typeof currentProfile!=='undefined'&&currentProfile)silencioso();},8000);
+// número do CRM no menu assim que o painel abre (tenta até o login terminar)
+(function primeiro(n){if(typeof currentProfile!=='undefined'&&currentProfile&&!document.getElementById('app-shell')?.hidden){silencioso();return;}if(n<60)setTimeout(()=>primeiro(n+1),3000);})(0);
 
 // ---------- modos: Atendimento | Painel | Equipe ----------
 function montaModos(){
