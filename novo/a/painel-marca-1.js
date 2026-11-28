@@ -1478,3 +1478,27 @@ syncCRMView=function(){
  box.innerHTML=ativos.join('')+(ativos.length>1?'<button type="button" class="filtro-limpar" onclick="limparFiltros()">Limpar filtros</button>':'');
  box.hidden=!ativos.length;
 };
+
+// ══════ PERÍODO: escolha à vista no lugar de "Como funciona o período?" (28/11/2026) ══════
+(function(){
+ const MODOS={
+  events:{t:'O que aconteceu no período',d:'Cada número conta pela data em que aconteceu: matrícula pela data da matrícula, pagamento pela data do pagamento, cancelamento pela data do cancelamento.',ex:'Ex.: em novembro, conta quem pagou em novembro, mesmo que tenha se matriculado em outubro.'},
+  cohort:{t:'Quem se matriculou no período',d:'Pega só os alunos que se matricularam nas datas escolhidas e mostra como cada um está hoje.',ex:'Ex.: dos matriculados em novembro, quantos já pagaram e quantos cancelaram até agora.'}
+ };
+ function montar(){
+  const det=document.querySelector('details.period-help'),sel=document.getElementById('f-mode');
+  if(!det||!sel||document.getElementById('periodo-modo'))return;
+  const box=document.createElement('section');box.id='periodo-modo';box.className='periodo-modo';box.setAttribute('aria-label','Como contar o período');
+  box.innerHTML='<p class="periodo-titulo">Como contar os números</p><div class="periodo-opcoes" role="radiogroup">'+
+   Object.entries(MODOS).map(([v,m])=>'<button type="button" role="radio" class="periodo-op" data-modo="'+v+'"><strong>'+m.t+'</strong><span>'+m.d+'</span><em>'+m.ex+'</em></button>').join('')+
+   '</div><p class="periodo-meta">A barra da meta sempre usa o total da campanha inteira; o período não muda a meta. Região e polo mudam.</p>';
+  det.replaceWith(box);
+  // os parágrafos antigos continuam existindo (o painel escreve neles), só escondidos
+  const guarda=document.createElement('div');guarda.hidden=true;guarda.append(sel,...[ 'metric-context','meta-context'].map(id=>det.querySelector('#'+id)).filter(Boolean));box.append(guarda);
+  const marcar=()=>box.querySelectorAll('.periodo-op').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.modo===sel.value)));
+  box.addEventListener('click',e=>{const b=e.target.closest('.periodo-op');if(!b||sel.value===b.dataset.modo)return;sel.value=b.dataset.modo;marcar();renderAll();});
+  box.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;const bs=[...box.querySelectorAll('.periodo-op')],i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=bs[(i+1)%bs.length];n.focus();n.click();});
+  marcar();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
+})();
