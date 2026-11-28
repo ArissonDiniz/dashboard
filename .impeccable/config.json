@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "calouros/index.html"
+        ],
+        "createdAt": "2026-11-28T19:06:11.693Z",
+        "reason": "Claude: L531 é a borda do painel lateral (gaveta), não caixa arredondada; L407 .hdr fica escondido pelo areas.css"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "calouros/novo/index.html"
+        ],
+        "createdAt": "2026-11-28T19:06:11.849Z",
+        "reason": "Claude: mesma página do principal (gaveta lateral e .hdr escondido)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "calouros/index.html"
+        ],
+        "createdAt": "2026-11-28T19:06:11.994Z",
+        "reason": "Claude: L531 é a borda do painel lateral (gaveta), não caixa arredondada; L407 .hdr fica escondido pelo areas.css"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "calouros/novo/index.html"
+        ],
+        "createdAt": "2026-11-28T19:06:12.137Z",
+        "reason": "Claude: mesma página do principal (gaveta lateral e .hdr escondido)"
+      }
+    ]
+  }
+}
