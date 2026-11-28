@@ -606,18 +606,13 @@ tr.linha-abre:focus-visible{outline:2px solid #231F20;outline-offset:-2px}
 .filtro-chip:hover{background:#575756}
 .filtro-limpar{border:0;background:none;font:inherit;text-decoration:underline;cursor:pointer;color:#231F20;padding:6px}
 
-/* Escolha do período (28/11/2026) */
-.periodo-modo{margin:12px 0 24px}
-.periodo-titulo{margin:0 0 10px;font-weight:700;font-size:15px;color:#231F20}
-.periodo-opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.periodo-op{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;padding:16px 18px;border:1.5px solid #D9D9D6;border-radius:12px;background:#fff;color:#231F20;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
-.periodo-op strong{font-size:16px;display:flex;align-items:center;gap:10px}
-.periodo-op strong::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #575756;box-sizing:border-box}
-.periodo-op span{font-size:14px;line-height:1.5;color:#575756}
-.periodo-op em{font-style:normal;font-size:13px;color:#575756;opacity:.85}
-.periodo-op:hover{border-color:#231F20}
-.periodo-op[aria-checked="true"]{border-color:#231F20;background:#FFF8CC}
-.periodo-op[aria-checked="true"] strong::before{border:5px solid #231F20;background:#FFDD00}
+/* Escolha do período, compacta (28/11/2026) */
+.periodo-modo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 20px}
+.periodo-titulo{font-size:14px;font-weight:600;color:#575756}
+.periodo-opcoes{display:inline-flex;padding:3px;border:1px solid #D9D9D6;border-radius:999px;background:#fff}
+.periodo-op{font:inherit;font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:999px;background:none;color:#575756;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.periodo-op:hover{color:#231F20}
+.periodo-op[aria-checked="true"]{background:#231F20;color:#FFDD00}
 .periodo-op:focus-visible{outline:2px solid #231F20;outline-offset:2px}
-.periodo-meta{margin:10px 0 0;font-size:13px;color:#575756}
+.periodo-explica{flex-basis:100%;margin:0;font-size:13px;color:#575756}
 @media (prefers-reduced-motion:reduce){.periodo-op{transition:none}}

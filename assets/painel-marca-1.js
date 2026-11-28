@@ -1489,13 +1489,13 @@ syncCRMView=function(){
   const det=document.querySelector('details.period-help'),sel=document.getElementById('f-mode');
   if(!det||!sel||document.getElementById('periodo-modo'))return;
   const box=document.createElement('section');box.id='periodo-modo';box.className='periodo-modo';box.setAttribute('aria-label','Como contar o período');
-  box.innerHTML='<p class="periodo-titulo">Como contar os números</p><div class="periodo-opcoes" role="radiogroup">'+
-   Object.entries(MODOS).map(([v,m])=>'<button type="button" role="radio" class="periodo-op" data-modo="'+v+'"><strong>'+m.t+'</strong><span>'+m.d+'</span><em>'+m.ex+'</em></button>').join('')+
-   '</div><p class="periodo-meta">A barra da meta sempre usa o total da campanha inteira; o período não muda a meta. Região e polo mudam.</p>';
+  box.innerHTML='<span class="periodo-titulo" id="periodo-rot">Contar por</span><div class="periodo-opcoes" role="radiogroup" aria-labelledby="periodo-rot">'+
+   Object.entries(MODOS).map(([v,m])=>'<button type="button" role="radio" class="periodo-op" data-modo="'+v+'">'+m.t+'</button>').join('')+
+   '</div><p class="periodo-explica"></p>';
   det.replaceWith(box);
   // os parágrafos antigos continuam existindo (o painel escreve neles), só escondidos
   const guarda=document.createElement('div');guarda.hidden=true;guarda.append(sel,...[ 'metric-context','meta-context'].map(id=>det.querySelector('#'+id)).filter(Boolean));box.append(guarda);
-  const marcar=()=>box.querySelectorAll('.periodo-op').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.modo===sel.value)));
+  const marcar=()=>{box.querySelectorAll('.periodo-op').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.modo===sel.value)));const m=MODOS[sel.value]||MODOS.events;box.querySelector('.periodo-explica').textContent=m.ex.replace(/^Ex\.: /,'Exemplo: ')+' A meta não muda com o período.';box.querySelector('.periodo-explica').title=m.d;};
   box.addEventListener('click',e=>{const b=e.target.closest('.periodo-op');if(!b||sel.value===b.dataset.modo)return;sel.value=b.dataset.modo;marcar();renderAll();});
   box.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;const bs=[...box.querySelectorAll('.periodo-op')],i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=bs[(i+1)%bs.length];n.focus();n.click();});
   marcar();
