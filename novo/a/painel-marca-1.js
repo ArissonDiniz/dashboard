@@ -1542,7 +1542,8 @@ function fichaEnxuta(){
   ed.querySelector('.rapido')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTimeout(()=>{at();if(/Prometeu|Agendei/.test(b.textContent)){det.open=true;(b.textContent.includes('Prometeu')?form.querySelector('#crm-promised'):form.querySelector('#crm-next'))?.focus();}},0);});
   form.addEventListener('submit',()=>setTimeout(()=>{const m=document.getElementById('crm-editor-message');if(m&&m.textContent.trim()&&!/salv/i.test(m.textContent))det.open=true;},50),true);
  }
- salvar?.classList.add('ficha-salvar-fixo');
+ // salvar fica preso no rodapé da ficha inteira (fora do formulário, mas ligado a ele)
+ if(salvar){salvar.classList.add('ficha-salvar-fixo');salvar.querySelectorAll('button[type=submit]').forEach(x=>x.setAttribute('form','crm-form'));ed.append(salvar);}
  // 4. histórico: só os 2 últimos, o resto num botão
  const itensH=[...ed.querySelectorAll('#crm-hist .hist-list > li')];
  if(itensH.length>2){itensH.slice(2).forEach(li=>li.hidden=true);const b=document.createElement('button');b.type='button';b.className='btn btn-gh btn-sm hist-mais';b.textContent='Ver todo o histórico ('+itensH.length+')';b.onclick=()=>{itensH.forEach(li=>li.hidden=false);b.remove();};ed.querySelector('#crm-hist .hist-list').after(b);}
