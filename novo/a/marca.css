@@ -635,5 +635,5 @@ tr.linha-abre:focus-visible{outline:2px solid #231F20;outline-offset:-2px}
 .ficha-ajustes[open]>summary::after{content:"Fechar"}
 .ficha-ajustes-resumo{font-weight:400;font-size:13px;color:#575756}
 .ficha-ajustes-corpo{padding:0 14px 12px}
-#crm-editor .ficha-salvar-fixo{position:sticky;bottom:-40px;z-index:2;margin:12px -26px -40px;padding:12px 26px 16px;background:#fff;border-top:1px solid #D9D9D6}
+#crm-editor .ficha-salvar-fixo{position:sticky;bottom:0;z-index:2;margin:12px 0 0;padding:12px 0;box-shadow:0 -8px 16px -8px rgba(35,31,32,.12);background:#fff;border-top:1px solid #D9D9D6}
 .hist-mais{margin-top:8px}
