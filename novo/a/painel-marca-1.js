@@ -1515,8 +1515,10 @@ function fichaEnxuta(){
   const v=k=>(itens.find(([a])=>a.startsWith(k))||[])[1]||'';
   const tel=v('Telefone'),mail=v('E-mail'),dig=tel.replace(/\D/g,'');
   const linha=document.createElement('div');linha.className='ficha-linha';
+  const r=crm.edit||{},cp=(rot,val)=>val&&val!=='não informado'?'<button type="button" class="ficha-copia" data-v="'+esc(val)+'" onclick="fichaCopiar(this)" aria-label="Copiar '+rot+'"><span>'+rot+'</span> <strong>'+esc(val)+'</strong></button>':'';
   linha.innerHTML='<p class="ficha-contato">'+(tel?'<a href="tel:'+esc(dig)+'">'+esc(tel)+'</a>':'')+(mail&&mail!=='-'?'<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>':'')+'</p>'+
-   '<p class="ficha-mini">'+[['Matrícula',v('Matrícula')],['Entrou',v('Entrou em')],['1ª vence',v('1ª mensalidade')],['AVA',v('Último acesso')]].filter(x=>x[1]).map(([a,b])=>'<span>'+a+' <strong>'+esc(b)+'</strong></span>').join('')+'</p>';
+   '<div class="ficha-copias">'+cp('Matrícula',r.CODIGO_ALUNO||v('Matrícula'))+cp('CPF',r.CPF||r.NUMERO_CPF||'')+cp('Inscrição',r._key||v('Inscrição'))+cp('Telefone',tel)+cp('E-mail',mail&&mail!=='-'?mail:'')+'</div>'+
+   '<p class="ficha-mini">'+[['Entrou',v('Entrou em')],['1ª vence',v('1ª mensalidade')],['AVA',v('Último acesso')]].filter(x=>x[1]).map(([a,b])=>'<span>'+a+' <strong>'+esc(b)+'</strong></span>').join('')+'</p>';
   grids[0].before(linha);
   grids.forEach(g=>{const h=g.previousElementSibling;if(h&&h.matches('h4.ficha-secao'))h.remove();g.remove();});
  }
@@ -1533,7 +1535,7 @@ function fichaEnxuta(){
  if(campos.length){
   const det=document.createElement('details');det.className='ficha-ajustes';
   const resumo=()=>{const g=id=>form.querySelector('#crm-'+id)?.value||'';const dm=x=>x?x.slice(8,10)+'/'+x.slice(5,7):'';return [g('edit-status'),g('next')?'retorno '+dm(g('next')):'',g('promised')?'prometeu '+dm(g('promised')):''].filter(Boolean).join(' · ');};
-  det.innerHTML='<summary>Situação e datas <span class="ficha-ajustes-resumo"></span></summary>';
+  det.open=true;det.innerHTML='<summary>Situação e datas <span class="ficha-ajustes-dica">confira e atualize a cada atendimento</span> <span class="ficha-ajustes-resumo"></span></summary>';
   const corpo=document.createElement('div');corpo.className='ficha-ajustes-corpo';campos.forEach(c=>corpo.append(c));det.append(corpo);
   form.prepend(det);
   const at=()=>{det.querySelector('.ficha-ajustes-resumo').textContent=resumo();};at();
@@ -1550,3 +1552,6 @@ function fichaEnxuta(){
 }
 const _drawEditorEnxuta=drawEditor;
 drawEditor=function(){const r=_drawEditorEnxuta.apply(this,arguments);const ed=document.getElementById('crm-editor');if(ed)delete ed.dataset.enxuta;setTimeout(fichaEnxuta,0);return r;};
+
+async function fichaCopiar(b){const v=b.dataset.v;try{await navigator.clipboard.writeText(v);}catch{if(typeof aviso==='function')aviso('Não consegui copiar','Selecione e copie: '+v,{tipo:'erro',tempo:15000});return;}
+ b.classList.add('copiado');const s=b.querySelector('span'),t=s.textContent;s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent=t;b.classList.remove('copiado');},1800);}
