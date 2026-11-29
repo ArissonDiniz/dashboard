@@ -1,13 +1,13 @@
 /* Efeitos visuais (29/11/2026) */
 /* barras crescem da esquerda quando aparecem */
-.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito{animation:ef-barra .9s cubic-bezier(.2,.7,.2,1) both}
+html.ef-entrada :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito){animation:ef-barra .9s cubic-bezier(.2,.7,.2,1) both}
 .rbg:nth-child(2) .rbf,.ci:nth-child(2) .ci-f{animation-delay:.05s}
 .rbg:nth-child(3) .rbf,.ci:nth-child(3) .ci-f{animation-delay:.1s}
 .rbg:nth-child(4) .rbf,.ci:nth-child(4) .ci-f{animation-delay:.15s}
 .rbg:nth-child(5) .rbf,.ci:nth-child(5) .ci-f{animation-delay:.2s}
 @keyframes ef-barra{from{width:0}}
 /* cards e linhas da lista surgem */
-.kpi,.ci,.hs{animation:ef-sobe .45s ease both}
+html.ef-entrada :is(.kpi,.ci,.hs){animation:ef-sobe .45s ease both}
 .kpi:nth-child(2),.hs:nth-child(2){animation-delay:.05s}.kpi:nth-child(3),.hs:nth-child(3){animation-delay:.1s}.kpi:nth-child(4){animation-delay:.15s}.kpi:nth-child(5){animation-delay:.2s}.kpi:nth-child(6){animation-delay:.25s}
 @keyframes ef-sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* skeleton */

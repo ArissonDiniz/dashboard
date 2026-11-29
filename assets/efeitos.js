@@ -9,14 +9,19 @@ const NUM='.hs-v,.kpi-v,.kx-item strong,.ci-n,.dia-grande strong,.dia-pn,.corrid
 // o painel redesenha os cards a cada atualização: o valor anterior fica guardado pela posição, não pelo elemento
 const ultimo=new Map();
 function chave(el){const c=el.className||el.tagName,dono=el.closest('[id]'),irm=dono?[...dono.querySelectorAll(el.tagName+(el.className?'.'+[...el.classList].join('.'):''))]:[];return (dono?dono.id:'')+'|'+c+'|'+irm.indexOf(el)+'|'+(el.closest('.kpi,.hs,.ci,.dia-passo')?.querySelector('.kpi-l,.hs-l,.ci-t,.dia-pt,span')?.textContent||'');}
-// entradas (cards surgindo, barras crescendo) só nos primeiros segundos depois de abrir
-setTimeout(()=>document.documentElement.classList.add('ef-pronto'),4000);
-new MutationObserver(()=>{const s=document.getElementById('app-shell');if(s&&!s.hidden&&!document.documentElement.classList.contains('ef-pronto'))setTimeout(()=>document.documentElement.classList.add('ef-pronto'),2500);}).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['hidden']});
+// entradas (cards surgindo, barras crescendo) só uma vez: quando os primeiros números aparecem
+const H=document.documentElement;
+(function vigiaEntrada(){
+  if(H.classList.contains('ef-pronto'))return;
+  const k=document.querySelector('.kpi-v,.dia-grande strong');
+  if(k&&k.offsetParent){H.classList.add('ef-entrada');setTimeout(()=>{H.classList.remove('ef-entrada');H.classList.add('ef-pronto');},1600);return;}
+  setTimeout(vigiaEntrada,150);
+})();
 function contar(el){
   if(el._contando)return;
   const txt=el.textContent.trim(),m=txt.match(/^(\d[\d.]*)(.*)$/);if(!m)return;
   const fim=parseInt(m[1].replace(/\./g,''),10),resto=m[2];if(!isFinite(fim))return;
-  const k=chave(el),ini=ultimo.has(k)?ultimo.get(k):(document.documentElement.classList.contains('ef-pronto')?fim:0);ultimo.set(k,fim);
+  const k=chave(el),ini=ultimo.has(k)?ultimo.get(k):(H.classList.contains('ef-pronto')?fim:0);ultimo.set(k,fim);
   if(calmo||ini===fim||fim>99999)return;
   const fmt=n=>(m[1].includes('.')?n.toLocaleString('pt-BR'):String(n))+resto,t0=performance.now(),dur=fim-ini>20?800:450;
   el._contando=true;
@@ -55,5 +60,5 @@ function ligarFicha(){
 ligarFicha();
 
 // ── botão confirma ao salvar ──
-document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.btn,.ficha-copia,.dia-passo');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
+document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.ficha-copia');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
 })();

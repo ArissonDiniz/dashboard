@@ -72,6 +72,8 @@ window.AREAS_badge=(k,v,t)=>{const b=document.getElementById('an-n-'+k);if(!b)re
 function iniciar(){
   if(typeof dashboardSession==='undefined'||!dashboardSession||!snapshot||(typeof dataBusy!=='undefined'&&dataBusy)||!(typeof rawRows!=='undefined'&&rawRows&&rawRows.length)){setTimeout(iniciar,400);return;}
   nav();envolver();badges();
+  // número do acompanhamento acompanha cada atualização dos dados (antes esperava até 30 s)
+  if(typeof renderAll==='function'&&!renderAll._badge){const o=renderAll;renderAll=function(...x){const r=o.apply(this,x);badges();return r;};renderAll._badge=1;}
   const h=location.hash;
   if(h===AREAS.acomp.hash)ir('acomp');else if(h===AREAS.crm.hash)ir('crm');
 }
