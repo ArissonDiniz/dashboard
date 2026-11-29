@@ -34,3 +34,5 @@
 
 /* relógio do topo some em telas médias para não cair em cima do texto */
 @media (max-width:1150px){.clock-c{display:none}}
+/* depois de aberto, redesenhos não repetem a entrada (evita o "pisca e volta") */
+html.ef-pronto .hero-meta-barra span,html.ef-pronto .kx-barra span,html.ef-pronto .rbf,html.ef-pronto .ci-f,html.ef-pronto .pc-barra span,html.ef-pronto .corrida-feito,html.ef-pronto .kpi,html.ef-pronto .ci,html.ef-pronto .hs{animation:none}

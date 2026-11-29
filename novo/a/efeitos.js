@@ -6,12 +6,17 @@ const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── números contando ──
 const NUM='.hs-v,.kpi-v,.kx-item strong,.ci-n,.dia-grande strong,.dia-pn,.corrida-num strong,.an-n,.pc-resumo strong';
-const ultimo=new WeakMap();
+// o painel redesenha os cards a cada atualização: o valor anterior fica guardado pela posição, não pelo elemento
+const ultimo=new Map();
+function chave(el){const c=el.className||el.tagName,dono=el.closest('[id]'),irm=dono?[...dono.querySelectorAll(el.tagName+(el.className?'.'+[...el.classList].join('.'):''))]:[];return (dono?dono.id:'')+'|'+c+'|'+irm.indexOf(el)+'|'+(el.closest('.kpi,.hs,.ci,.dia-passo')?.querySelector('.kpi-l,.hs-l,.ci-t,.dia-pt,span')?.textContent||'');}
+// entradas (cards surgindo, barras crescendo) só nos primeiros segundos depois de abrir
+setTimeout(()=>document.documentElement.classList.add('ef-pronto'),4000);
+new MutationObserver(()=>{const s=document.getElementById('app-shell');if(s&&!s.hidden&&!document.documentElement.classList.contains('ef-pronto'))setTimeout(()=>document.documentElement.classList.add('ef-pronto'),2500);}).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['hidden']});
 function contar(el){
   if(el._contando)return;
   const txt=el.textContent.trim(),m=txt.match(/^(\d[\d.]*)(.*)$/);if(!m)return;
   const fim=parseInt(m[1].replace(/\./g,''),10),resto=m[2];if(!isFinite(fim))return;
-  const ini=ultimo.has(el)?ultimo.get(el):0;ultimo.set(el,fim);
+  const k=chave(el),ini=ultimo.has(k)?ultimo.get(k):(document.documentElement.classList.contains('ef-pronto')?fim:0);ultimo.set(k,fim);
   if(calmo||ini===fim||fim>99999)return;
   const fmt=n=>(m[1].includes('.')?n.toLocaleString('pt-BR'):String(n))+resto,t0=performance.now(),dur=fim-ini>20?800:450;
   el._contando=true;
