@@ -138,12 +138,11 @@ function render(){
   const fila=c.fila,feitos=cc.sum?.meus_hoje||0,total=feitos+fila,pct=total?Math.round(feitos*100/total):100;
   const chip=(v,t)=>'<button type="button" class="cc-chip'+(cc.view===v?' cc-ativo':'')+'" data-v="'+v+'" onclick="ccView(this.dataset.v)"'+(c[v]?'':' disabled')+'><strong>'+c[v]+'</strong> '+t+'</button>';
   const mm=cc.sum?.minhas_matriculas||0,ma=cc.sum?.minhas_aguardando||0;
-  $('meudia').innerHTML='<div class="cc-dia2"><div class="cc-dia-frase"><h3>Meu dia</h3>'+
-    '<p class="cc-grande">'+(fila?'Você tem <strong>'+fila+'</strong> '+(fila===1?'pessoa':'pessoas')+' para chamar hoje':'Tudo em dia! Ninguém esperando contato agora.')+'</p>'+
-    '<div class="cc-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Progresso do dia"><div style="width:'+pct+'%"></div></div>'+
-    '<p class="cc-prog-txt"><strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje · <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?' · <button type="button" class="cc-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':'')+'</p></div>'+
-    '<div class="cc-dia-acao">'+(fila?'<button type="button" class="btn cc-comecar" onclick="ccComecar()">Começar atendimento</button><span>A próxima pessoa abre sozinha depois de salvar.</span>':'')+'</div></div>'+
-    '<div class="cc-chips"><span>Na fila:</span>'+chip('conversa','conversando')+chip('quente','novos')+chip('retorno','retornos de hoje')+chip('semcontato','sem contato')+'</div>';
+  const passos=[['conversa','Conversando','responda primeiro'],['quente','Novos','chegaram há até 2 dias'],['retorno','Retornos de hoje','combinados para hoje'],['semcontato','Sem contato','ainda ninguém falou']];
+  $('meudia').innerHTML=DIA.html({rotulo:'Meu dia',n:fila,unidade:fila===1?'pessoa para chamar hoje':'pessoas para chamar hoje',vazio:'Tudo em dia! Ninguém esperando contato agora.',
+    pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
+    acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
+    passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"}))});
   const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
   $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
@@ -209,7 +208,7 @@ function ficha(r){
   const btns=Object.keys(ST).filter(x=>x!=='Matrícula feita').map(s=>'<button type="button" class="cc-opt '+ST[s].cls+'" data-s="'+esc(s)+'" aria-pressed="false" onclick="ccPick(this)">'+esc(ST[s].btn||s)+'</button>').join('');
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
    '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
-   (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar · última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
+   (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
    (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+wa+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
