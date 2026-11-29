@@ -1,0 +1,33 @@
+/* Efeitos visuais (29/11/2026) */
+/* barras crescem da esquerda quando aparecem */
+.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito{animation:ef-barra .9s cubic-bezier(.2,.7,.2,1) both}
+.rbg:nth-child(2) .rbf,.ci:nth-child(2) .ci-f{animation-delay:.05s}
+.rbg:nth-child(3) .rbf,.ci:nth-child(3) .ci-f{animation-delay:.1s}
+.rbg:nth-child(4) .rbf,.ci:nth-child(4) .ci-f{animation-delay:.15s}
+.rbg:nth-child(5) .rbf,.ci:nth-child(5) .ci-f{animation-delay:.2s}
+@keyframes ef-barra{from{width:0}}
+/* cards e linhas da lista surgem */
+.kpi,.ci,.hs{animation:ef-sobe .45s ease both}
+.kpi:nth-child(2),.hs:nth-child(2){animation-delay:.05s}.kpi:nth-child(3),.hs:nth-child(3){animation-delay:.1s}.kpi:nth-child(4){animation-delay:.15s}.kpi:nth-child(5){animation-delay:.2s}.kpi:nth-child(6){animation-delay:.25s}
+@keyframes ef-sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* skeleton */
+#loading:not([style*="none"]):has(.skel){display:block!important;padding:24px clamp(16px,3vw,40px)!important}
+#loading:has(.skel)>.spin,#loading:has(.skel)>.ld-tx{display:none}
+.skel{max-width:1200px;margin:0 auto}
+.skel-hero{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:16px;background:#fff;border:1px solid #E6E6E3}
+.skel-lin{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.skel-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.skel-card{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:16px;background:#fff;border:1px solid #E6E6E3}
+.skel-b{display:block;border-radius:8px;background:linear-gradient(90deg,#EEEEEB 25%,#F7F7F5 50%,#EEEEEB 75%);background-size:200% 100%;animation:ef-brilho 1.3s ease-in-out infinite}
+.skel-r{border-radius:10px}
+.ficha-skel{display:flex;flex-direction:column;gap:14px;padding:8px 0}
+.ficha-skel[hidden]{display:none}
+@keyframes ef-brilho{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (max-width:700px){.skel-lin,.skel-grade{grid-template-columns:1fr}}
+/* toque nos botões */
+.ef-toque{animation:ef-toque .25s ease}
+@keyframes ef-toque{50%{transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){
+  .hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito,.kpi,.ci,.hs,.ef-toque{animation:none}
+  .skel-b{animation:none}
+}

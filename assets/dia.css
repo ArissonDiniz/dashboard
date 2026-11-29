@@ -1,0 +1,48 @@
+/* Meu dia (29/11/2026) */
+.dia{background:#231F20;color:#fff;border-radius:18px;padding:22px 24px;margin:0 0 20px;font-family:'Titillium Web',system-ui,sans-serif}
+.dia-topo{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;justify-content:space-between}
+.dia-frase{flex:1;min-width:260px}
+.dia-rot{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#FFDD00}
+.dia-rot span{font-weight:400;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.7)}
+.dia-grande{margin:0;font-size:22px;line-height:1.2;font-weight:600}
+.dia-grande strong{font-size:52px;font-weight:700;color:#FFDD00;line-height:1;margin-right:4px;font-variant-numeric:tabular-nums}
+.dia-ok{font-size:22px}
+.dia-prog{margin:14px 0 0;height:8px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;max-width:520px}
+.dia-prog span{display:block;height:100%;background:#FFDD00;border-radius:999px;transition:width .6s ease}
+.dia-feitos{margin:8px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
+.dia-feitos strong{color:#fff}
+.dia-link{font:inherit;color:#FFDD00;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.dia-acao{display:flex;flex-direction:column;gap:8px;min-width:260px;max-width:340px}
+.dia-acao p{margin:0;font-size:13px;color:rgba(255,255,255,.7)}
+.dia-comecar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;padding:0 22px;border:0;border-radius:14px;background:#FFDD00;color:#231F20;font:inherit;font-size:19px;font-weight:700;cursor:pointer;transition:transform .15s ease,background-color .15s ease}
+.dia-comecar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.dia-comecar:hover{background:#fff}
+.dia-comecar:hover svg{transform:translateX(4px)}
+.dia-comecar:active{transform:scale(.98)}
+.dia-comecar:focus-visible,.dia-passo:focus-visible,.dia-todos:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dia-passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
+.dia-passo{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"o n" "t t" "d d";align-items:center;gap:2px 10px;text-align:left;padding:12px 14px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,transform .15s ease}
+.dia-ordem{grid-area:o;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14);font-size:12px;font-weight:700}
+.dia-pn{grid-area:n;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.dia-pt{grid-area:t;font-size:15px;font-weight:600;margin-top:6px}
+.dia-pd{grid-area:d;font-size:12.5px;color:rgba(255,255,255,.6)}
+.dia-passo:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);transform:translateY(-2px)}
+.dia-passo.dia-ativo{background:#fff;color:#231F20;border-color:#fff}
+.dia-passo.dia-ativo .dia-ordem{background:#FFDD00}
+.dia-passo.dia-ativo .dia-pd{color:#575756}
+.dia-passo.dia-urgente .dia-pn{color:#FFDD00}
+.dia-passo.dia-ativo.dia-urgente .dia-pn{color:#231F20}
+.dia-passo:disabled{opacity:.4;cursor:default}
+.dia-todos{margin-top:12px;font:inherit;font-size:14px;color:#FFDD00;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+/* a caixa amarela antiga em volta some quando o cartão novo está dentro */
+.meudia:has(>.dia),#crm-meudia:has(>.dia),#cc-meudia:has(>.dia){background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+@media (max-width:700px){.dia{padding:18px}.dia-grande strong{font-size:42px}.dia-acao{max-width:none;min-width:100%}}
+@media (prefers-reduced-motion:reduce){.dia-comecar,.dia-comecar svg,.dia-passo,.dia-prog span{transition:none}}
+/* entrada suave só na primeira vez que o cartão aparece */
+.dia-entra{animation:dia-sobe .45s ease both}
+.dia-entra .dia-passo{animation:dia-sobe .4s ease both}
+.dia-entra .dia-passo:nth-child(2){animation-delay:.06s}.dia-entra .dia-passo:nth-child(3){animation-delay:.12s}.dia-entra .dia-passo:nth-child(4){animation-delay:.18s}.dia-entra .dia-passo:nth-child(5){animation-delay:.24s}
+.dia-entra .dia-prog span{animation:dia-barra .9s ease both .2s}
+@keyframes dia-sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes dia-barra{from{width:0}}
+@media (prefers-reduced-motion:reduce){.dia-entra,.dia-entra .dia-passo,.dia-entra .dia-prog span{animation:none}}

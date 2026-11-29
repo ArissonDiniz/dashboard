@@ -1568,11 +1568,11 @@ fichaEnxuta=function(){
  _fichaEnxutaV1();if(!ed||ja||!ed.dataset.enxuta)return;
  // observação do último atendimento logo abaixo do nome, para ler antes de chamar
  const prev=ed.querySelector('.hist-preview'),h3=ed.querySelector('h3');
- if(prev&&h3){prev.classList.add('obs-antiga');prev.setAttribute('role','note');const sp=prev.querySelector('span');if(sp)sp.textContent='Leia antes de chamar · '+sp.textContent.charAt(0).toLowerCase()+sp.textContent.slice(1);prev.querySelector('a')?.remove();(ed.querySelector('.student-labels')||h3).after(prev);}
+ if(prev&&h3){prev.classList.add('obs-antiga');prev.setAttribute('role','note');const sp=prev.querySelector('span');if(sp)sp.textContent='Leia antes de chamar. '+sp.textContent;prev.querySelector('a')?.remove();(ed.querySelector('.student-labels')||h3).after(prev);}
  // dois botões: seguir para o próximo (principal) ou só salvar
  const bar=ed.querySelector('.ficha-salvar-fixo'),salva=bar&&bar.querySelector('#crm-save');
  if(salva){
-  const pos=crm.visible.indexOf(crm.edit),tem=pos>=0&&pos+1<crm.visible.length;
+  const pos=crm.visible.indexOf(crm.edit),tem=crm.fila||(pos>=0&&pos+1<crm.visible.length);
   if(tem){salva.textContent='Salvar e ir para o próximo';salva.dataset.proximo='1';
    const so=document.createElement('button');so.type='submit';so.setAttribute('form','crm-form');so.className='btn btn-gh';so.textContent='Só salvar';salva.after(so);}
  }
@@ -1584,3 +1584,45 @@ proximoAluno=function(savedKey){
   if(next<crm.visible.length){editCRM(next);return;}}
  return _proximoAlunoV1(savedKey);
 };
+
+// ══════ MEU DIA NOVO + COMEÇAR ATENDIMENTO NO ACOMPANHAMENTO (29/11/2026) ══════
+const FILA_ACOMP=[['late','Retornos atrasados','combinados que passaram',true],['promise','Promessas vencidas','prometeu e não pagou',true],['today','Retornos de hoje','combinados para hoje',false],['promise_today','Promessas de hoje','prometeu pagar hoje',false],['welcome','Recepção pendente','convidar para vir ao polo',false]];
+function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo));}
+renderMeuDia=function(){
+ const el=document.getElementById('crm-meudia');if(!el||!crm.open||!window.DIA)return;
+ const t=crmToday(),ativo=$c('priority').value,rows=linhasDoDia();
+ const cont=FILA_ACOMP.map(([k])=>rows.filter(r=>postSaleMatch(r,k,t)).length);
+ const total=cont.reduce((a,b)=>a+b,0);
+ const feitos=rows.filter(r=>crmState(r).lastContact===t).length;
+ const pct=total+feitos?Math.round(feitos*100/(total+feitos)):100;
+ el.innerHTML=DIA.html({rotulo:'Meu dia',n:total,unidade:total===1?'aluno para atender hoje':'alunos para atender hoje',vazio:'Tudo em dia! Nenhum retorno, promessa ou recepção esperando.',
+  pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'aluno atendido':'alunos atendidos')+' hoje pela equipe',
+  acao:'comecarAcomp()',dica:'Começa pelos atrasados. Depois de salvar, o próximo abre sozinho.',
+  passos:FILA_ACOMP.map(([k,tt,d,u],i)=>({n:cont[i],t:tt,d,urgente:u,ativo:ativo===k,onclick:"abrirMeuDia('"+(ativo===k?'':k)+"')"})),
+  extra:ativo?'<button type="button" class="dia-todos" onclick="abrirMeuDia(\'\')">Ver todos os alunos</button>':''});
+};
+function proximoGrupo(depoisDe){
+ const t=crmToday(),rows=linhasDoDia(),ord=FILA_ACOMP.map(x=>x[0]),i=depoisDe?ord.indexOf(depoisDe):-1;
+ return ord.slice(i+1).find(k=>rows.some(r=>postSaleMatch(r,k,t)));
+}
+async function comecarAcomp(){
+ const k=proximoGrupo('');if(!k)return;
+ await abrirMeuDia(k);crm.fila=true;if(crm.visible.length)editCRM(0);
+}
+// na fila: salvou, abre o próximo; acabou um grupo, passa para o seguinte
+const _proximoAlunoFila=proximoAluno;
+proximoAluno=function(savedKey){
+ if(crm.fila&&!crm.irProximo){crm.fila=false;}
+ if(crm.fila){
+  crm.irProximo=false;
+  const pos=crm.visible.findIndex(x=>x._key===savedKey),next=pos>=0?pos+1:(crm.lastIndex||0);
+  if(next<crm.visible.length){editCRM(next);return;}
+  const k=proximoGrupo($c('priority').value);
+  if(k){abrirMeuDia(k).then(()=>{crm.fila=true;if(crm.visible.length)editCRM(0);});return;}
+  crm.fila=false;messageCRM('Fila do dia concluída! Bom trabalho.');return;
+ }
+ return _proximoAlunoFila(savedKey);
+};
+// fechar a ficha na mão sai da fila
+const _cancelEditFila=cancelEditCRM;
+cancelEditCRM=function(...a){crm.fila=false;return _cancelEditFila.apply(this,a);};
