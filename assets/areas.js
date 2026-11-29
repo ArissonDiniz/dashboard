@@ -43,7 +43,7 @@ async function ir(a){
     if(!(await sair()))return;
     atual=a;marcar();
     history.replaceState(null,'',a==='geral'?location.pathname+location.search:AREAS[a].hash);
-    if(a==='acomp')openCRM('total',true);
+    if(a==='acomp'){openCRM('total',true);if(typeof crm!=='undefined'&&!crm.open){let n=0;const de_novo=()=>{if(crm.open||atual!=='acomp'||n++>20)return;openCRM('total',true);if(!crm.open)setTimeout(de_novo,500);};setTimeout(de_novo,500);}}
     if(a==='crm')openCC();
     if(a==='geral')window.scrollTo({top:0,behavior:'smooth'});else window.scrollTo(0,0);
   }finally{trocando=false;}
@@ -70,7 +70,7 @@ setInterval(badges,30000);
 window.AREAS_badge=(k,v,t)=>{const b=document.getElementById('an-n-'+k);if(!b)return;b.hidden=!v;b.textContent=v>999?'999+':v;if(t)b.title=t;};
 
 function iniciar(){
-  if(typeof dashboardSession==='undefined'||!dashboardSession||!snapshot){setTimeout(iniciar,400);return;}
+  if(typeof dashboardSession==='undefined'||!dashboardSession||!snapshot||(typeof dataBusy!=='undefined'&&dataBusy)||!(typeof rawRows!=='undefined'&&rawRows&&rawRows.length)){setTimeout(iniciar,400);return;}
   nav();envolver();badges();
   const h=location.hash;
   if(h===AREAS.acomp.hash)ir('acomp');else if(h===AREAS.crm.hash)ir('crm');
