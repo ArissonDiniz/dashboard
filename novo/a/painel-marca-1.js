@@ -1553,5 +1553,10 @@ function fichaEnxuta(){
 const _drawEditorEnxuta=drawEditor;
 drawEditor=function(){const r=_drawEditorEnxuta.apply(this,arguments);const ed=document.getElementById('crm-editor');if(ed)delete ed.dataset.enxuta;setTimeout(fichaEnxuta,0);return r;};
 
-async function fichaCopiar(b){const v=b.dataset.v;try{await navigator.clipboard.writeText(v);}catch{if(typeof aviso==='function')aviso('Não consegui copiar','Selecione e copie: '+v,{tipo:'erro',tempo:15000});return;}
+function copiarAntigo(v,perto){const t=document.createElement('textarea');t.value=v;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';(perto||document.body).append(t);t.focus();t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();perto?.focus?.();return ok;}
+async function fichaCopiar(b){const v=b.dataset.v;let ok=false;
+ // dentro da ficha (janela modal) o jeito antigo funciona melhor; o novo fica de reserva
+ ok=copiarAntigo(v,b.parentElement);
+ if(!ok){try{await navigator.clipboard.writeText(v);ok=true;}catch{}}
+ if(!ok){if(typeof aviso==='function')aviso('Não consegui copiar','Selecione e copie: '+v,{tipo:'erro',tempo:15000});return;}
  b.classList.add('copiado');const s=b.querySelector('span'),t=s.textContent;s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent=t;b.classList.remove('copiado');},1800);}
