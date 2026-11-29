@@ -31,3 +31,6 @@
   .hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito,.kpi,.ci,.hs,.ef-toque{animation:none}
   .skel-b{animation:none}
 }
+
+/* relógio do topo some em telas médias para não cair em cima do texto */
+@media (max-width:1150px){.clock-c{display:none}}
