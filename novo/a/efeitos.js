@@ -19,6 +19,8 @@ const H=document.documentElement;
 })();
 function contar(el){
   if(el._contando)return;
+  if(!el._visto&&!calmo){const r=el.getBoundingClientRect();if(r.height&&r.top>innerHeight){if(!el._pend){el._pend=1;ioNum.observe(el);}return;}}
+  el._visto=1;
   const txt=el.textContent.trim(),m=txt.match(/^(\d[\d.]*)(.*)$/);if(!m)return;
   const fim=parseInt(m[1].replace(/\./g,''),10),resto=m[2];if(!isFinite(fim))return;
   const k=chave(el),ini=ultimo.has(k)?ultimo.get(k):(H.classList.contains('ef-pronto')?fim:0);ultimo.set(k,fim);
@@ -29,6 +31,7 @@ function contar(el){
     if(p<1)requestAnimationFrame(passo);else{el.textContent=txt;el._contando=false;}};
   requestAnimationFrame(passo);
 }
+const ioNum=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioNum.unobserve(el);el._pend=0;el._visto=1;ultimo.set(chave(el),0);setTimeout(()=>contar(el),180);}),{rootMargin:'0px 0px -8% 0px'});
 function varrer(raiz){if(raiz.nodeType!==1)return;if(raiz.matches?.(NUM))contar(raiz);raiz.querySelectorAll?.(NUM).forEach(contar);}
 new MutationObserver(ms=>{for(const m of ms){
   if(m.type==='characterData'){const el=m.target.parentElement;if(el&&el.matches(NUM))contar(el);continue;}
@@ -61,4 +64,38 @@ ligarFicha();
 
 // ── botão confirma ao salvar ──
 document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.ficha-copia');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
+
+// ── surgir ao rolar (29/11/2026): cada bloco aparece quando entra na tela ──
+const BLOCO='.card,.kpi,.hs,.ci,.kg>*,.meudia,.cc-kpi,.cc-p-card,.rank-list>*,#cursos-list>*,.curso-sec,.post-sale-table tr,.dia-passo,.corrida-polo,.meudia-item,.admin-section,.crm-list>*,.pv-row,tbody>tr';
+const ioBloco=new IntersectionObserver(es=>{
+  let i=0;
+  es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioBloco.unobserve(el);
+    el.style.setProperty('--ef-atraso',Math.min(i++,6)*60+'ms');
+    el.classList.remove('ef-ver');el.classList.add('ef-visto');
+    setTimeout(()=>{el.classList.remove('ef-visto');el.style.removeProperty('--ef-atraso');},1400);});
+},{rootMargin:'0px 0px -6% 0px',threshold:.08});
+function registrar(el){
+  if(el._ef||calmo)return;const r=el.getBoundingClientRect();if(!r.height)return;el._ef=1;
+  if(r.top<innerHeight*.94)return; // já está na tela: fica como está
+  el.classList.add('ef-ver');ioBloco.observe(el);
+}
+let agendado=0;
+function procurar(){if(agendado)return;agendado=1;requestAnimationFrame(()=>{agendado=0;document.querySelectorAll(BLOCO).forEach(registrar);});}
+new MutationObserver(procurar).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','hidden','style']});
+document.addEventListener('scroll',procurar,{capture:true,passive:true});
+procurar();
+
+// ── barra de leitura no topo e botão "voltar ao topo" ──
+const barra=document.createElement('div');barra.className='ef-progresso';barra.setAttribute('aria-hidden','true');
+const topo=document.createElement('button');topo.type='button';topo.className='ef-topo';topo.title='Voltar ao topo';topo.setAttribute('aria-label','Voltar ao topo');
+topo.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+document.body.append(barra,topo);
+let rolando=document.scrollingElement;
+function alvoAtual(){const d=[...document.querySelectorAll('dialog[open]')].pop();return d&&d.scrollHeight>d.clientHeight?d:document.scrollingElement;}
+function medir(){rolando=alvoAtual();const max=rolando.scrollHeight-rolando.clientHeight,y=rolando.scrollTop,p=max>0?y/max:0;
+  barra.style.transform='scaleX('+p.toFixed(4)+')';barra.classList.toggle('on',max>400&&y>20);topo.classList.toggle('on',y>innerHeight*.9);
+  const d=document.querySelector('dialog[open]');if(d&&topo.parentNode!==d)d.append(topo,barra);else if(!d&&topo.parentNode!==document.body)document.body.append(barra,topo);}
+document.addEventListener('scroll',()=>requestAnimationFrame(medir),{capture:true,passive:true});
+new MutationObserver(()=>requestAnimationFrame(medir)).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
+topo.addEventListener('click',()=>rolando.scrollTo({top:0,behavior:calmo?'auto':'smooth'}));
 })();

@@ -36,3 +36,33 @@ html.ef-entrada :is(.kpi,.ci,.hs){animation:ef-sobe .45s ease both}
 @media (max-width:1150px){.clock-c{display:none}}
 /* depois de aberto, redesenhos não repetem a entrada (evita o "pisca e volta") */
 html.ef-pronto .hero-meta-barra span,html.ef-pronto .kx-barra span,html.ef-pronto .rbf,html.ef-pronto .ci-f,html.ef-pronto .pc-barra span,html.ef-pronto .corrida-feito,html.ef-pronto .kpi,html.ef-pronto .ci,html.ef-pronto .hs{animation:none}
+
+/* ── surgir ao rolar (29/11/2026) ── */
+.ef-ver{opacity:0;transform:translateY(22px) scale(.985)}
+html .ef-visto.ef-visto{animation:ef-surge .7s cubic-bezier(.22,1,.36,1) var(--ef-atraso,0ms) both}
+@keyframes ef-surge{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito,.meta-bars span,.mb-f,[class*="barra"]>span){animation:ef-barra 1s cubic-bezier(.2,.7,.2,1) calc(var(--ef-atraso,0ms) + .15s) both}
+/* cartões respondem ao mouse */
+@media (hover:hover){
+  .card,.kpi,.hs,.cc-kpi,.cc-p-card{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
+  .card:hover,.kpi:hover,.hs:hover,.cc-kpi:hover,.cc-p-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(35,31,32,.08)}
+  tbody tr,.rank-list>*{transition:background-color .2s ease}
+}
+/* botões afundam de leve ao clicar; foco aparece suave */
+.btn{transition:transform .15s ease,background-color .2s ease,box-shadow .2s ease,color .2s ease}
+.btn:active{transform:scale(.97)}
+:focus-visible{transition:outline-offset .15s ease;outline-offset:3px}
+/* ficha e janelas abrem com leveza */
+#crm-editor:not([hidden]),.mbox{animation:ef-abre .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes ef-abre{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+/* barra de leitura e voltar ao topo */
+.ef-progresso{position:fixed;left:0;top:0;height:3px;width:100%;background:#FFDD00;transform-origin:0 50%;transform:scaleX(0);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}
+.ef-progresso.on{opacity:1}
+.ef-topo{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:50%;border:0;background:#231F20;color:#FFDD00;display:grid;place-items:center;cursor:pointer;z-index:9998;box-shadow:0 8px 22px rgba(35,31,32,.25);opacity:0;transform:translateY(14px) scale(.9);pointer-events:none;transition:opacity .3s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+.ef-topo.on{opacity:1;transform:none;pointer-events:auto}
+.ef-topo:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){
+  .ef-ver{opacity:1;transform:none}
+  html .ef-visto.ef-visto,html .ef-visto *,#crm-editor,.mbox{animation:none!important}
+  .card:hover,.kpi:hover,.hs:hover,.btn:active{transform:none}
+}
