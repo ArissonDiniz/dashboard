@@ -89,7 +89,7 @@ const prim=v=>{const p=String(v||'').trim().split(/\s+/)[0]||'';return p?p.charA
 const ddmm=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
 function sugerida(r){const n=F.versoes(situacao(r)).length||1;return (crmState(r).version||0)%n;}
 function mensagem(r,iv){
-  const c=prim(currentProfile?.name)||'equipe',p=cap(getPoloKey(r)||'');
+  const c=prim(currentProfile?.name)||'equipe',p=cap(getPoloKey(r)||'').replace(/(De|Da|Do|Das|Dos|E)/g,m=>m.toLowerCase());
   const lista=F.versoes(situacao(r)),v=lista[iv??sugerida(r)]||lista[0];
   const curso=String(r.NOME_DO_CURSO||'').trim().toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g,m=>m.toLowerCase());
   const venc=Core.paid(r)?'':ddmm(Core.expectedDue(r));
