@@ -3,42 +3,61 @@
 (function(){
 'use strict';
 const SIT=[
-  ['pv_nao_pagou','Não pagou: primeiro contato'],
-  ['pv_sem_resp','Não pagou: sem resposta'],
-  ['pv_prometeu','Prometeu pagamento'],
+  ['pv_nao_pagou','Matrícula a efetivar: primeiro contato'],
+  ['pv_sem_resp','Matrícula a efetivar: sem resposta'],
+  ['pv_np_recepcao_agendada','Matrícula a efetivar: recepção agendada'],
+  ['pv_np_recepcao_feita','Matrícula a efetivar: já veio ao polo'],
+  ['pv_prometeu','Matrícula a efetivar: prometeu pagar'],
   ['pv_convalidacao','Aguardando convalidação'],
-  ['pv_boas_vindas','Pagou: boas-vindas'],
-  ['pv_recepcao','Recepção agendada no polo'],
+  ['pv_pg_sem_recepcao','Matrícula efetivada: convidar para a recepção'],
+  ['pv_pg_tentativa','Matrícula efetivada: recepção sem resposta'],
+  ['pv_recepcao','Matrícula efetivada: recepção agendada'],
+  ['pv_boas_vindas','Matrícula efetivada e recepção feita'],
   ['pv_cancelou','Cancelou: convite para voltar']
 ];
 const V=(titulo,texto)=>({titulo,texto});
 const PADRAO={
   pv_nao_pagou:[
-    V('Acolhedora','Oi, {nome}! Tudo bem? {apresentacao} Que bom ter você com a gente em {curso}! Vi que a sua primeira mensalidade ainda está em aberto{vencimento}. Quer que eu te mande o boleto ou te ajude com alguma dúvida?'),
-    V('Curta','Oi, {nome}! {apresentacao} Sua primeira mensalidade ainda está em aberto{vencimento}. Posso te mandar o boleto por aqui?'),
-    V('Com pergunta','Oi, {nome}, tudo bem? {apresentacao} Passando para saber se ficou alguma dúvida sobre o pagamento da primeira mensalidade. Me conta que eu resolvo com você.')
+    V('Acolhedora','Oi, {nome}! Tudo bem? {apresentacao} Que bom que você escolheu {curso}! Para a sua matrícula ser efetivada, falta só o pagamento da primeira mensalidade{vencimento}. Quer que eu te mande o boleto por aqui?'),
+    V('Direta','Oi, {nome}! {apresentacao} Sua matrícula em {curso} está quase pronta: ela é efetivada assim que a primeira mensalidade é paga{vencimento}. Posso te enviar o boleto agora?'),
+    V('Com pergunta','Oi, {nome}, tudo bem? {apresentacao} Ficou alguma dúvida sobre a primeira mensalidade? É ela que efetiva a sua matrícula em {curso}, e eu te ajudo com o que precisar.')
   ],
   pv_sem_resp:[
-    V('Lembrete leve','Oi, {nome}! Passando de novo por aqui, conseguiu ver minha mensagem? Sua primeira mensalidade ainda está em aberto e eu posso te ajudar a resolver rapidinho.'),
-    V('Curta','Oi, {nome}, tudo bem? Viu minha mensagem? Estou por aqui para te ajudar com a primeira mensalidade.'),
-    V('Com pergunta','Oi, {nome}! Sei que a rotina é corrida. Prefere que eu te explique por áudio ou por mensagem? Assim fica mais fácil garantir sua vaga em {curso}.')
+    V('Lembrete leve','Oi, {nome}! Tentei falar com você, mas acho que não deu certo. Sua matrícula em {curso} ainda não foi efetivada porque falta a primeira mensalidade. Posso te ajudar a resolver hoje?'),
+    V('Curta','Oi, {nome}! Viu minha mensagem? Falta só a primeira mensalidade para efetivar sua matrícula. Me chama quando puder.'),
+    V('Facilitando','Oi, {nome}! Sei que a rotina é corrida. Se preferir, te explico por áudio rapidinho como efetivar sua matrícula em {curso}. Qual o melhor horário para você?')
+  ],
+  pv_np_recepcao_agendada:[
+    V('Lembrete da visita','Oi, {nome}! {apresentacao} Passando para lembrar da sua visita aqui no polo. Aproveitando, se quiser já deixar a matrícula efetivada, dá para pagar a primeira mensalidade antes ou a gente resolve juntos aqui. Te espero!'),
+    V('Curta','Oi, {nome}! Te esperamos no polo {polo} para a recepção. Lá a gente também resolve a primeira mensalidade e deixa sua matrícula efetivada.')
+  ],
+  pv_np_recepcao_feita:[
+    V('Depois da visita','Oi, {nome}! Foi muito bom te receber aqui no polo! Agora falta só um passo: o pagamento da primeira mensalidade{vencimento}, que efetiva sua matrícula em {curso}. Quer que eu te mande o boleto?'),
+    V('Curta','Oi, {nome}! Obrigado pela visita ao polo. Para efetivar sua matrícula, falta só a primeira mensalidade. Posso te enviar o boleto?')
   ],
   pv_prometeu:[
-    V('Lembrando o combinado','Oi, {nome}! {apresentacao} Passando para lembrar do pagamento da primeira mensalidade que combinamos{prometido}. Precisa que eu te mande o boleto de novo?'),
-    V('Curta','Oi, {nome}! Conseguiu fazer o pagamento que combinamos? Se precisar do boleto, me avisa.')
+    V('Lembrando o combinado','Oi, {nome}! {apresentacao} Passando para lembrar do pagamento da primeira mensalidade que combinamos{prometido}. Com ele, sua matrícula em {curso} fica efetivada. Precisa do boleto de novo?'),
+    V('Curta','Oi, {nome}! Conseguiu pagar a primeira mensalidade que combinamos? Assim sua matrícula já fica efetivada. Se precisar do boleto, me avisa.')
   ],
   pv_convalidacao:[
     V('Pedindo histórico','Oi, {nome}! {apresentacao} Conseguiu separar o histórico para a análise das disciplinas? Assim que chegar, eu adianto tudo para você.'),
     V('Curta','Oi, {nome}! Conseguiu o histórico para a convalidação? Pode mandar por aqui mesmo.')
   ],
-  pv_boas_vindas:[
-    V('Boas-vindas','Oi, {nome}! {apresentacao} Seja muito bem-vindo(a) à UNIASSELVI! Passando para saber como estão as primeiras aulas de {curso} e se você conseguiu acessar o AVA certinho. Qualquer dúvida, é só me chamar.'),
-    V('Convite para o polo','Oi, {nome}! {apresentacao} Que alegria ter você com a gente! Queremos te receber aqui no polo para apresentar tudo e tirar suas dúvidas. Qual o melhor dia para você passar aqui?'),
-    V('Curta','Oi, {nome}! Bem-vindo(a) à UNIASSELVI! Conseguiu acessar o AVA? Se precisar de ajuda, estou por aqui.')
+  pv_pg_sem_recepcao:[
+    V('Parabéns e convite','Oi, {nome}! {apresentacao} Sua matrícula em {curso} está efetivada, seja muito bem-vindo(a) à UNIASSELVI! Queremos te receber aqui no polo para te apresentar tudo e tirar suas dúvidas. Qual dia fica melhor para você vir?'),
+    V('Curta','Oi, {nome}! Matrícula efetivada, que alegria ter você com a gente! Quando você pode passar aqui no polo {polo} para a recepção?')
+  ],
+  pv_pg_tentativa:[
+    V('Novo convite','Oi, {nome}! Tentei falar com você para marcar sua recepção aqui no polo. É rapidinho: a gente mostra como funcionam as aulas, o AVA e as provas. Qual dia e horário ficam bons para você?'),
+    V('Curta','Oi, {nome}! Ainda não marcamos sua recepção no polo {polo}. Me diz um dia que fica bom para você?')
   ],
   pv_recepcao:[
-    V('Lembrete da visita','Oi, {nome}! {apresentacao} Passando para lembrar da sua visita aqui no polo para a recepção. Estamos te esperando! Se precisar mudar o dia, me avisa.'),
+    V('Lembrete da visita','Oi, {nome}! {apresentacao} Passando para lembrar da sua recepção aqui no polo. Estamos te esperando! Se precisar mudar o dia, me avisa.'),
     V('Curta','Oi, {nome}! Lembrete: sua recepção aqui no polo {polo} está marcada. Te esperamos!')
+  ],
+  pv_boas_vindas:[
+    V('Acompanhando','Oi, {nome}! {apresentacao} Como estão as primeiras aulas de {curso}? Conseguiu acessar o AVA certinho? Qualquer dúvida, é só me chamar.'),
+    V('Curta','Oi, {nome}! Tudo certo com as aulas e o AVA? Estou por aqui se precisar.')
   ],
   pv_cancelou:[
     V('Porta aberta','Oi, {nome}! {apresentacao} Vi que você cancelou sua matrícula em {curso}. Aconteceu alguma coisa em que eu possa ajudar? Se quiser voltar, a gente resolve juntos.'),
@@ -50,14 +69,21 @@ const MARCAS=[['{nome}','primeiro nome do aluno'],['{consultor}','seu primeiro n
 const F=window.MsgFab(SIT,PADRAO,MARCAS,c=>({nome:'Maria',consultor:c,polo:'Rio Branco',curso:'Pedagogia',apresentacao:'Aqui é '+c+', do polo UNIASSELVI Rio Branco.',vencimento:', com vencimento em 10/12',prometido:' para 05/12'}));
 
 function situacao(r){
-  const s=crmState(r),tipo=tipoAluno(r);
+  const s=crmState(r),tipo=tipoAluno(r),w=s.welcome;
   if(tipo==='cancelado')return 'pv_cancelou';
-  if(s.welcome==='Agendada')return 'pv_recepcao';
-  if(tipo!=='naoPagou')return 'pv_boas_vindas';
-  if(s.status==='Aguardando convalidação')return 'pv_convalidacao';
-  if(s.outcome==='Prometeu pagamento')return 'pv_prometeu';
-  if(s.outcome==='Sem resposta'||s.welcome==='Tentativa sem resposta')return 'pv_sem_resp';
-  return 'pv_nao_pagou';
+  if(tipo==='naoPagou'){
+    if(s.status==='Aguardando convalidação')return 'pv_convalidacao';
+    if(s.outcome==='Prometeu pagamento'&&s.promised)return 'pv_prometeu';
+    if(w==='Concluído')return 'pv_np_recepcao_feita';
+    if(w==='Agendada')return 'pv_np_recepcao_agendada';
+    if(s.outcome==='Sem resposta'||w==='Tentativa sem resposta')return 'pv_sem_resp';
+    return 'pv_nao_pagou';
+  }
+  // pagou a 1ª (ou ProUni/bolsa 100%): o foco passa a ser a recepção no polo
+  if(w==='Concluído')return 'pv_boas_vindas';
+  if(w==='Agendada')return 'pv_recepcao';
+  if(w==='Tentativa sem resposta'||s.outcome==='Sem resposta')return 'pv_pg_tentativa';
+  return 'pv_pg_sem_recepcao';
 }
 const prim=v=>{const p=String(v||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():'';};
 const ddmm=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';

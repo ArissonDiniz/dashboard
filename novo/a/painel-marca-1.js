@@ -1077,7 +1077,7 @@ Core.setExempt(r=>typeof crmState==='function'&&crmState(r).status==='Aluno ProU
 // ══════ FICHA DO ALUNO EM BLOCOS ══════
 function fichaDados(r){
  const item=(l,v)=>'<div class="ficha-item"><span>'+l+'</span><strong>'+esc(v||'não informado')+'</strong></div>';
- const situacao=(r._missing?'Ausente do relatório. ':'')+(Core.cancelled(r)?'Cancelado no relatório':crmState(r).status==='Cancelado'?'Cancelado no acompanhamento':Core.paid(r)?'Pagou a 1ª mensalidade':'Ainda não pagou a 1ª mensalidade');
+ const situacao=(r._missing?'Ausente do relatório. ':'')+(Core.cancelled(r)?'Cancelado no relatório':crmState(r).status==='Cancelado'?'Cancelado no acompanhamento':Core.paid(r)?'Matrícula efetivada: 1ª mensalidade paga':'Matrícula ainda não efetivada: falta pagar a 1ª mensalidade');
  return '<div class="ficha-situacao'+(Core.paid(r)?' ficha-pago':'')+'">'+esc(situacao)+'</div>'
   +'<h4 class="ficha-secao">Dados do aluno</h4><div class="ficha-grid">'+item('Matrícula',r.CODIGO_ALUNO)+item('Inscrição',r._key)+item('Entrou em',displayDate(Core.dateOnly(r.DATA_MATRICULA)))+item('Pagou em',r.DATA_PRIMEIRA_MENSALIDADE_COBRADA_PAGA?displayDate(Core.dateOnly(r.DATA_PRIMEIRA_MENSALIDADE_COBRADA_PAGA)):'ainda não pagou')+(r.DATA_CANCELAMENTO?item('Cancelou em',displayDate(Core.dateOnly(r.DATA_CANCELAMENTO))):'')+'</div>'
   +'<h4 class="ficha-secao">Contato</h4><div class="ficha-grid">'+item('Telefone',r.CELULAR||r.TELEFONE)+item('E-mail',r.EMAIL)+'</div>'+whatsappContact(r)
@@ -1342,7 +1342,7 @@ function tipoAluno(r){
 fichaDados=function(r){
  const item=(l,v)=>v?'<div class="ficha-item"><span>'+l+'</span><strong>'+esc(v)+'</strong></div>':'';
  const tipo=tipoAluno(r),venc=Core.expectedDue(r);
- const faixa={cancelado:['Cancelou a matrícula','ficha-cancelado'],pago:['Pagou a 1ª mensalidade','ficha-pago'],prouni:['Aluno ProUni (identificado pelo relatório)','ficha-bolsa'],naoPagou:['Ainda não pagou a 1ª mensalidade','']}[tipo];
+ const faixa={cancelado:['Cancelou a matrícula','ficha-cancelado'],pago:['Matrícula efetivada: 1ª mensalidade paga','ficha-pago'],prouni:['Aluno ProUni (identificado pelo relatório)','ficha-bolsa'],naoPagou:['Matrícula ainda não efetivada: falta pagar a 1ª mensalidade','']}[tipo];
  const alertas=[];
  if(tipo==='naoPagou'&&Core.academicNote(r))alertas.push('Já tem nota lançada e ainda não pagou a 1ª mensalidade.');
  if(r._extra?.renegociou==='S')alertas.push('Renegociou a 1ª mensalidade.');
@@ -1410,7 +1410,7 @@ historyHTML=function(history){
  if(r){
   const d=v=>Core.dateOnly(v);
   if(r.DATA_MATRICULA)marcos.push({data:d(r.DATA_MATRICULA),t:'Fez a matrícula',c:'et-neutro'});
-  if(Core.paid(r))marcos.push({data:d(r.DATA_PRIMEIRA_MENSALIDADE_COBRADA_PAGA),t:'Pagou a 1ª mensalidade',c:'et-ok'});
+  if(Core.paid(r))marcos.push({data:d(r.DATA_PRIMEIRA_MENSALIDADE_COBRADA_PAGA),t:'Matrícula efetivada: 1ª mensalidade paga',c:'et-ok'});
   if(r.DATA_CANCELAMENTO)marcos.push({data:d(r.DATA_CANCELAMENTO),t:'Cancelou a matrícula (relatório)',c:'et-alerta'});
  }
  let html=_historyHTMLv1(history);
@@ -1439,10 +1439,10 @@ function jornadaHTML(r){
   ['1º contato',!!s.lastContact||s.outcome!=='Não informado'],
   ['Recepção agendada',s.welcome==='Agendada'||s.welcome==='Concluído'],
   ['Veio ao polo',s.welcome==='Concluído'],
-  [tipoAluno(r)==='prouni'?'ProUni':'Pagou a 1ª',pago]
+  [tipoAluno(r)==='prouni'?'ProUni':'Matrícula efetivada',pago]
  ];
  const agora=passos.findIndex(p=>!p[1]);
- const dicas=['','Faça o primeiro contato: apresente-se e confira se o aluno conseguiu acessar o AVA.','Convide o aluno para a recepção no polo e marque o dia.','Lembre o aluno da visita ao polo na véspera.','Acompanhe o pagamento da 1ª mensalidade'+(Core.expectedDue(r)?' (vence em '+displayDate(Core.expectedDue(r))+')':'')+'.'];
+ const dicas=['','Faça o primeiro contato: apresente-se e confira se o aluno conseguiu acessar o AVA.','Convide o aluno para a recepção no polo e marque o dia.','Lembre o aluno da visita ao polo na véspera.','Falta o pagamento da 1ª mensalidade para efetivar a matrícula'+(Core.expectedDue(r)?' (vence em '+displayDate(Core.expectedDue(r))+')':'')+'.'];
  const li=passos.map(([t,ok],i)=>'<li class="'+(ok?'ok':i===agora?'agora':'')+(i===4?' meta':'')+'"><span class="jd" aria-hidden="true">'+(ok?'✓':i+1)+'</span>'+esc(t)+'<span class="sr-only">'+(ok?' (feito)':i===agora?' (próximo passo)':'')+'</span></li>').join('');
  const dica=pago?'Meta cumprida: o aluno pagou. Agora é garantir a recepção e o acesso às aulas.':(dicas[agora]||'');
  return '<ol class="jornada" aria-label="Caminho até o 1º pagamento">'+li+'</ol>'+(dica?'<p class="jornada-dica"><strong>Próximo passo:</strong> '+esc(dica)+'</p>':'');
