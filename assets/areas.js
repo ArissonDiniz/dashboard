@@ -18,7 +18,8 @@ function nav(){
     '<button type="button" data-a="acomp"><span class="an-t">Acompanhamento <b class="an-n" id="an-n-acomp" hidden></b></span><span class="an-s">'+AREAS.acomp.sub+'</span></button>'+
     '</div>';
   n.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ir(b.dataset.a);});
-  const h=document.querySelector('.hdr');if(h)h.after(n);else document.body.prepend(n);marcar();return n;
+  const h=document.querySelector('.hdr');if(h)h.after(n);else document.body.prepend(n);marcar();
+  setTimeout(()=>{for(const k in pendentes)window.AREAS_badge(k,...pendentes[k]);},0);return n;
 }
 function marcar(){
   document.querySelectorAll('#areas-nav [data-a]').forEach(b=>{const on=b.dataset.a===atual;b.setAttribute('aria-current',on?'page':'false');});
@@ -67,7 +68,8 @@ function badges(){
     window.AREAS_badge('acomp',n,n+' calouros ainda sem o 1º pagamento');}catch{}
 }
 setInterval(badges,30000);
-window.AREAS_badge=(k,v,t)=>{const b=document.getElementById('an-n-'+k);if(!b)return;b.hidden=!v;b.textContent=v>999?'999+':v;if(t)b.title=t;};
+const pendentes={};
+window.AREAS_badge=(k,v,t)=>{pendentes[k]=[v,t];const b=document.getElementById('an-n-'+k);if(!b)return;b.hidden=!v;b.textContent=v>999?'999+':v;if(t)b.title=t;};
 
 function iniciar(){
   if(typeof dashboardSession==='undefined'||!dashboardSession||!snapshot||(typeof dataBusy!=='undefined'&&dataBusy)||!(typeof rawRows!=='undefined'&&rawRows&&rawRows.length)){setTimeout(iniciar,400);return;}
