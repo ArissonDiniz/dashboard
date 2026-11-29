@@ -313,7 +313,7 @@ async function silencioso(){
     if($('dialog')?.open)cc.rows=antes;}catch{}
 }
 // número do CRM no menu assim que o painel abre (tenta até o login terminar)
-(function primeiro(n){if(typeof currentProfile!=='undefined'&&currentProfile&&!document.getElementById('app-shell')?.hidden){silencioso();return;}if(n<180)setTimeout(()=>primeiro(n+1),1000);})(0);
+(function primeiro(n){if(typeof currentProfile!=='undefined'&&currentProfile&&typeof db!=='undefined'){silencioso();return;}if(n<600)setTimeout(()=>primeiro(n+1),300);})(0);
 
 // ---------- modos: Atendimento | Painel | Equipe ----------
 function montaModos(){
