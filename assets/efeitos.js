@@ -19,7 +19,7 @@ const H=document.documentElement;
 })();
 function contar(el){
   if(el._contando)return;
-  if(!el._visto&&!calmo){const r=el.getBoundingClientRect();if(r.height&&r.top>innerHeight){if(!el._pend){el._pend=1;ioNum.observe(el);}return;}}
+  if(!el._visto&&!calmo&&!numVistos.has(chave(el))){const r=el.getBoundingClientRect();if(r.height&&r.top>innerHeight){if(!el._pend){el._pend=1;ioNum.observe(el);}return;}}
   el._visto=1;
   const txt=el.textContent.trim(),m=txt.match(/^(\d[\d.]*)(.*)$/);if(!m)return;
   const fim=parseInt(m[1].replace(/\./g,''),10),resto=m[2];if(!isFinite(fim))return;
@@ -31,7 +31,8 @@ function contar(el){
     if(p<1)requestAnimationFrame(passo);else{el.textContent=txt;el._contando=false;}};
   requestAnimationFrame(passo);
 }
-const ioNum=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioNum.unobserve(el);el._pend=0;el._visto=1;ultimo.set(chave(el),0);setTimeout(()=>contar(el),180);}),{rootMargin:'0px 0px -8% 0px'});
+const numVistos=new Set();
+const ioNum=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioNum.unobserve(el);el._pend=0;el._visto=1;const k=chave(el);if(numVistos.has(k))return;numVistos.add(k);ultimo.set(k,0);setTimeout(()=>contar(el),180);}),{rootMargin:'0px 0px -8% 0px'});
 function varrer(raiz){if(raiz.nodeType!==1)return;if(raiz.matches?.(NUM))contar(raiz);raiz.querySelectorAll?.(NUM).forEach(contar);}
 new MutationObserver(ms=>{for(const m of ms){
   if(m.type==='characterData'){const el=m.target.parentElement;if(el&&el.matches(NUM))contar(el);continue;}
@@ -66,7 +67,7 @@ ligarFicha();
 document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.ficha-copia');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
 
 // ── surgir ao rolar (29/11/2026): cada bloco aparece quando entra na tela ──
-const BLOCO='.card,.kpi,.hs,.ci,.kg>*,.meudia,.cc-kpi,.cc-p-card,.rank-list>*,#cursos-list>*,.curso-sec,.post-sale-table tr,.dia-passo,.corrida-polo,.meudia-item,.admin-section,.crm-list>*,.pv-row,tbody>tr';
+const BLOCO='.card,.kpi,.hs,.ci,.kg>*,.meudia,.cc-kpi,.cc-p-card,.dia-passo,.admin-section';
 const ioBloco=new IntersectionObserver(es=>{
   let i=0;
   es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioBloco.unobserve(el);
@@ -74,8 +75,14 @@ const ioBloco=new IntersectionObserver(es=>{
     el.classList.remove('ef-ver');el.classList.add('ef-visto');
     setTimeout(()=>{el.classList.remove('ef-visto');el.style.removeProperty('--ef-atraso');},1400);});
 },{rootMargin:'0px 0px -6% 0px',threshold:.08});
+// o painel redesenha os blocos sozinho: quem já apareceu uma vez não some de novo (era a "piscadeira")
+const vistos=new Set();
+function lugar(el){let k='',e=el;for(let i=0;e&&i<6&&e!==document.body;i++){if(e.id){k=e.id+'>'+k;break;}const pai=e.parentElement;k=(e.className&&typeof e.className==='string'?e.className.split(' ')[0]:e.tagName)+':'+(pai?[...pai.children].indexOf(e):0)+'>'+k;e=pai;}return k;}
 function registrar(el){
   if(el._ef||calmo)return;const r=el.getBoundingClientRect();if(!r.height)return;el._ef=1;
+  // listas de alunos/pessoas nunca ficam escondidas: ninguém pode achar que a lista acabou
+  if(el.closest('dialog,#crm-editor,#modal')||el.querySelector('table,.rank-list,.crm-list,#cursos-list,[class*="lista"]'))return;
+  const k=lugar(el);if(vistos.has(k))return;vistos.add(k);
   if(r.top<innerHeight*.94)return; // já está na tela: fica como está
   el.classList.add('ef-ver');ioBloco.observe(el);
 }
@@ -98,4 +105,10 @@ function medir(){rolando=alvoAtual();const max=rolando.scrollHeight-rolando.clie
 document.addEventListener('scroll',()=>requestAnimationFrame(medir),{capture:true,passive:true});
 new MutationObserver(()=>requestAnimationFrame(medir)).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
 topo.addEventListener('click',()=>rolando.scrollTo({top:0,behavior:calmo?'auto':'smooth'}));
+
+// ── painel do CRM: ao trocar período/polo, cards entram em sequência e barras crescem ──
+new MutationObserver(ms=>{if(calmo)return;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;
+  const g=n.matches?.('.cc-p-grade,.cc-kpis')?n:null;if(!g)continue;const pai=g.parentElement;if(!pai||pai._efEnt)continue;
+  pai._efEnt=1;pai.classList.add('ef-ent');setTimeout(()=>{pai.classList.remove('ef-ent');pai._efEnt=0;},1500);}})
+  .observe(document.body,{childList:true,subtree:true});
 })();

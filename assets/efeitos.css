@@ -44,8 +44,8 @@ html .ef-visto.ef-visto{animation:ef-surge .7s cubic-bezier(.22,1,.36,1) var(--e
 html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito,.meta-bars span,.mb-f,[class*="barra"]>span){animation:ef-barra 1s cubic-bezier(.2,.7,.2,1) calc(var(--ef-atraso,0ms) + .15s) both}
 /* cartões respondem ao mouse */
 @media (hover:hover){
-  .card,.kpi,.hs,.cc-kpi,.cc-p-card{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
-  .card:hover,.kpi:hover,.hs:hover,.cc-kpi:hover,.cc-p-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(35,31,32,.08)}
+  .kpi,.hs,.cc-kpi{transition:box-shadow .25s ease}
+  .kpi:hover,.hs:hover,.cc-kpi:hover{box-shadow:0 10px 28px rgba(35,31,32,.08)}
   tbody tr,.rank-list>*{transition:background-color .2s ease}
 }
 /* botões afundam de leve ao clicar; foco aparece suave */
@@ -66,3 +66,11 @@ html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc
   html .ef-visto.ef-visto,html .ef-visto *,#crm-editor,.mbox{animation:none!important}
   .card:hover,.kpi:hover,.hs:hover,.btn:active{transform:none}
 }
+/* painel do CRM entrando */
+.ef-ent :is(.cc-kpi,.cc-p-card){animation:ef-surge .6s cubic-bezier(.22,1,.36,1) both}
+.ef-ent .cc-kpi:nth-child(2){animation-delay:.05s}.ef-ent .cc-kpi:nth-child(3){animation-delay:.1s}.ef-ent .cc-kpi:nth-child(4){animation-delay:.15s}.ef-ent .cc-kpi:nth-child(5){animation-delay:.2s}
+.ef-ent .cc-p-card:nth-child(1){animation-delay:.2s}.ef-ent .cc-p-card:nth-child(2){animation-delay:.27s}.ef-ent .cc-p-card:nth-child(3){animation-delay:.34s}.ef-ent .cc-p-card:nth-child(4){animation-delay:.41s}
+.ef-ent .cc-b-trilho>span{animation:ef-barra 1s cubic-bezier(.2,.7,.2,1) .4s both}
+.ef-ent .cc-barras li{animation:ef-sobe .4s ease both}
+.ef-ent .cc-barras li:nth-child(2){animation-delay:.05s}.ef-ent .cc-barras li:nth-child(3){animation-delay:.1s}.ef-ent .cc-barras li:nth-child(4){animation-delay:.15s}.ef-ent .cc-barras li:nth-child(n+5){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){.ef-ent *{animation:none!important}}
