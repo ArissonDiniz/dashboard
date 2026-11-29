@@ -1572,7 +1572,7 @@ fichaEnxuta=function(){
  // dois botões: seguir para o próximo (principal) ou só salvar
  const bar=ed.querySelector('.ficha-salvar-fixo'),salva=bar&&bar.querySelector('#crm-save');
  if(salva){
-  const pos=crm.visible.indexOf(crm.edit),tem=pos>=0&&pos+1<crm.visible.length;
+  const pos=crm.visible.indexOf(crm.edit),tem=crm.fila||(pos>=0&&pos+1<crm.visible.length);
   if(tem){salva.textContent='Salvar e ir para o próximo';salva.dataset.proximo='1';
    const so=document.createElement('button');so.type='submit';so.setAttribute('form','crm-form');so.className='btn btn-gh';so.textContent='Só salvar';salva.after(so);}
  }
@@ -1612,6 +1612,7 @@ async function comecarAcomp(){
 // na fila: salvou, abre o próximo; acabou um grupo, passa para o seguinte
 const _proximoAlunoFila=proximoAluno;
 proximoAluno=function(savedKey){
+ if(crm.fila&&!crm.irProximo){crm.fila=false;}
  if(crm.fila){
   crm.irProximo=false;
   const pos=crm.visible.findIndex(x=>x._key===savedKey),next=pos>=0?pos+1:(crm.lastIndex||0);
