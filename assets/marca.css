@@ -616,3 +616,32 @@ tr.linha-abre:focus-visible{outline:2px solid #231F20;outline-offset:-2px}
 .periodo-op:focus-visible{outline:2px solid #231F20;outline-offset:2px}
 .periodo-explica{flex-basis:100%;margin:0;font-size:13px;color:#575756}
 @media (prefers-reduced-motion:reduce){.periodo-op{transition:none}}
+
+/* Ficha enxuta (28/11/2026) */
+.ficha-linha{margin:12px 0 16px;padding:12px 14px;border-radius:12px;background:#F5F5F3}
+.ficha-contato{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 6px;font-size:16px;font-weight:700}
+.ficha-contato a{color:#231F20;text-decoration:none}
+.ficha-contato a:hover{text-decoration:underline}
+.ficha-mini{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:13px;color:#575756}
+.ficha-mini strong{color:#231F20;font-weight:600}
+#crm-editor .ficha-situacao{padding:8px 12px;font-size:14px}
+#crm-editor .jornada-dica{padding:10px 12px;font-size:14px}
+#crm-editor .pv-msgbox{padding:14px}
+#crm-editor .cc-versoes button{padding:4px 10px;font-size:13px}
+.ficha-ajustes{margin:0 0 12px;border:1px solid #D9D9D6;border-radius:10px;background:#fff}
+.ficha-ajustes>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 14px;font-weight:600;cursor:pointer;list-style:none}
+.ficha-ajustes>summary::-webkit-details-marker{display:none}
+.ficha-ajustes>summary::after{content:"Ajustar";margin-left:auto;font-size:13px;text-decoration:underline;color:#575756}
+.ficha-ajustes[open]>summary::after{content:"Fechar"}
+.ficha-ajustes-resumo{font-weight:400;font-size:13px;color:#575756}
+.ficha-ajustes-corpo{padding:0 14px 12px}
+#crm-editor .ficha-salvar-fixo{position:sticky;bottom:-28px;z-index:2;margin:12px 0 -28px;padding:12px 0 28px;box-shadow:0 -8px 16px -8px rgba(35,31,32,.12);background:#fff;border-top:1px solid #D9D9D6}
+.hist-mais{margin-top:8px}
+.ficha-copias{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ficha-copia{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border:1px solid #D9D9D6;border-radius:8px;background:#fff;font:inherit;font-size:13px;color:#575756;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.ficha-copia strong{color:#231F20;font-weight:600}
+.ficha-copia::after{content:"";width:12px;height:12px;align-self:center;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E") center/contain no-repeat}
+.ficha-copia:hover{border-color:#231F20}
+.ficha-copia.copiado{background:#FFF8CC;border-color:#FFDD00}
+.ficha-ajustes{border-color:#FFDD00}
+.ficha-ajustes-dica{font-weight:400;font-size:13px;color:#575756}

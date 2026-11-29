@@ -1502,3 +1502,61 @@ syncCRMView=function(){
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();
+
+// ══════ FICHA ENXUTA (28/11/2026, só no /novo/) ══════
+// Mesma ficha, menos rolagem: dados numa linha, campos recolhidos, salvar fixo no rodapé, histórico curto.
+function fichaEnxuta(){
+ const ed=document.getElementById('crm-editor');if(!ed||ed.hidden||ed.dataset.enxuta)return;
+ const form=ed.querySelector('#crm-form');if(!form)return;ed.dataset.enxuta='1';
+ // 1. dados e contato numa faixa só
+ const grids=[...ed.querySelectorAll(':scope > .ficha-grid')];
+ if(grids.length){
+  const itens=grids.flatMap(g=>[...g.querySelectorAll('.ficha-item')]).map(i=>[i.querySelector('span')?.textContent.trim()||'',i.querySelector('strong')?.textContent.trim()||'']);
+  const v=k=>(itens.find(([a])=>a.startsWith(k))||[])[1]||'';
+  const tel=v('Telefone'),mail=v('E-mail'),dig=tel.replace(/\D/g,'');
+  const linha=document.createElement('div');linha.className='ficha-linha';
+  const r=crm.edit||{},cp=(rot,val)=>val&&val!=='não informado'?'<button type="button" class="ficha-copia" data-v="'+esc(val)+'" onclick="fichaCopiar(this)" aria-label="Copiar '+rot+'"><span>'+rot+'</span> <strong>'+esc(val)+'</strong></button>':'';
+  linha.innerHTML='<p class="ficha-contato">'+(tel?'<a href="tel:'+esc(dig)+'">'+esc(tel)+'</a>':'')+(mail&&mail!=='-'?'<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>':'')+'</p>'+
+   '<div class="ficha-copias">'+cp('Matrícula',r.CODIGO_ALUNO||v('Matrícula'))+cp('CPF',r.CPF||r.NUMERO_CPF||'')+cp('Inscrição',r._key||v('Inscrição'))+cp('Telefone',tel)+cp('E-mail',mail&&mail!=='-'?mail:'')+'</div>'+
+   '<p class="ficha-mini">'+[['Entrou',v('Entrou em')],['1ª vence',v('1ª mensalidade')],['AVA',v('Último acesso')]].filter(x=>x[1]).map(([a,b])=>'<span>'+a+' <strong>'+esc(b)+'</strong></span>').join('')+'</p>';
+  grids[0].before(linha);
+  grids.forEach(g=>{const h=g.previousElementSibling;if(h&&h.matches('h4.ficha-secao'))h.remove();g.remove();});
+ }
+ // etiquetas que repetem a faixa de dados
+ ed.querySelectorAll('.student-labels .crm-tag').forEach(t=>{if(/^Último acesso ao AVA|Vencimento previsto/.test(t.textContent.trim()))t.remove();});
+ const lab=ed.querySelector('.student-labels');if(lab&&!lab.children.length)lab.remove();
+ // 2. mensagem: sem a dica longa, texto mais baixo
+ ed.querySelectorAll('.cc-msgdica').forEach(e=>e.remove());
+ ed.querySelectorAll('.pv-txt').forEach(t=>t.rows=3);
+ ed.querySelector('.rapido small')?.remove();
+ // 3. campos do formulário recolhidos (os botões rápidos já preenchem)
+ const notas=form.querySelector('#crm-notes')?.closest('label'),salvar=form.querySelector('.crm-save-bar');
+ const campos=[...form.children].filter(c=>c!==notas&&c!==salvar);
+ if(campos.length){
+  const det=document.createElement('details');det.className='ficha-ajustes';
+  const resumo=()=>{const g=id=>form.querySelector('#crm-'+id)?.value||'';const dm=x=>x?x.slice(8,10)+'/'+x.slice(5,7):'';return [g('edit-status'),g('next')?'retorno '+dm(g('next')):'',g('promised')?'prometeu '+dm(g('promised')):''].filter(Boolean).join(' · ');};
+  det.open=true;det.innerHTML='<summary>Situação e datas <span class="ficha-ajustes-dica">confira e atualize a cada atendimento</span> <span class="ficha-ajustes-resumo"></span></summary>';
+  const corpo=document.createElement('div');corpo.className='ficha-ajustes-corpo';campos.forEach(c=>corpo.append(c));det.append(corpo);
+  form.prepend(det);
+  const at=()=>{det.querySelector('.ficha-ajustes-resumo').textContent=resumo();};at();
+  form.addEventListener('input',at);form.addEventListener('change',at);
+  // botões que pedem uma data abrem os campos
+  ed.querySelector('.rapido')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTimeout(()=>{at();if(/Prometeu|Agendei/.test(b.textContent)){det.open=true;(b.textContent.includes('Prometeu')?form.querySelector('#crm-promised'):form.querySelector('#crm-next'))?.focus();}},0);});
+  form.addEventListener('submit',()=>setTimeout(()=>{const m=document.getElementById('crm-editor-message');if(m&&m.textContent.trim()&&!/salv/i.test(m.textContent))det.open=true;},50),true);
+ }
+ // salvar fica preso no rodapé da ficha inteira (fora do formulário, mas ligado a ele)
+ if(salvar){salvar.classList.add('ficha-salvar-fixo');salvar.querySelectorAll('button[type=submit]').forEach(x=>x.setAttribute('form','crm-form'));ed.append(salvar);}
+ // 4. histórico: só os 2 últimos, o resto num botão
+ const itensH=[...ed.querySelectorAll('#crm-hist .hist-list > li')];
+ if(itensH.length>2){itensH.slice(2).forEach(li=>li.hidden=true);const b=document.createElement('button');b.type='button';b.className='btn btn-gh btn-sm hist-mais';b.textContent='Ver todo o histórico ('+itensH.length+')';b.onclick=()=>{itensH.forEach(li=>li.hidden=false);b.remove();};ed.querySelector('#crm-hist .hist-list').after(b);}
+}
+const _drawEditorEnxuta=drawEditor;
+drawEditor=function(){const r=_drawEditorEnxuta.apply(this,arguments);const ed=document.getElementById('crm-editor');if(ed)delete ed.dataset.enxuta;setTimeout(fichaEnxuta,0);return r;};
+
+function copiarAntigo(v,perto){const t=document.createElement('textarea');t.value=v;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';(perto||document.body).append(t);t.focus();t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();perto?.focus?.();return ok;}
+async function fichaCopiar(b){const v=b.dataset.v;let ok=false;
+ // dentro da ficha (janela modal) o jeito antigo funciona melhor; o novo fica de reserva
+ ok=copiarAntigo(v,b.parentElement);
+ if(!ok){try{await navigator.clipboard.writeText(v);ok=true;}catch{}}
+ if(!ok){if(typeof aviso==='function')aviso('Não consegui copiar','Selecione e copie: '+v,{tipo:'erro',tempo:15000});return;}
+ b.classList.add('copiado');const s=b.querySelector('span'),t=s.textContent;s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent=t;b.classList.remove('copiado');},1800);}
