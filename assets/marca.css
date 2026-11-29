@@ -645,3 +645,10 @@ tr.linha-abre:focus-visible{outline:2px solid #231F20;outline-offset:-2px}
 .ficha-copia.copiado{background:#FFF8CC;border-color:#FFDD00}
 .ficha-ajustes{border-color:#FFDD00}
 .ficha-ajustes-dica{font-weight:400;font-size:13px;color:#575756}
+
+/* Observação antiga em destaque, acompanhamento e CRM (29/11/2026) */
+.obs-antiga,#crm-editor .hist-preview.obs-antiga{margin:12px 0;padding:12px 14px;border:1px solid #FFDD00;border-radius:12px;background:#FFF8CC}
+.obs-antiga span{display:block;font-size:13px;color:#575756}
+.obs-antiga p{margin:4px 0 0;font-size:15px;line-height:1.5;color:#231F20;white-space:pre-wrap}
+.ficha-salvar-fixo{display:flex;gap:8px;flex-wrap:wrap}
+.ficha-salvar-fixo #crm-save{flex:1}

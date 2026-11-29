@@ -1560,3 +1560,27 @@ async function fichaCopiar(b){const v=b.dataset.v;let ok=false;
  if(!ok){try{await navigator.clipboard.writeText(v);ok=true;}catch{}}
  if(!ok){if(typeof aviso==='function')aviso('Não consegui copiar','Selecione e copie: '+v,{tipo:'erro',tempo:15000});return;}
  b.classList.add('copiado');const s=b.querySelector('span'),t=s.textContent;s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent=t;b.classList.remove('copiado');},1800);}
+
+// ══════ SALVAR E IR PARA O PRÓXIMO + OBSERVAÇÃO ANTIGA EM DESTAQUE (29/11/2026) ══════
+const _fichaEnxutaV1=fichaEnxuta;
+fichaEnxuta=function(){
+ const ed=document.getElementById('crm-editor');const ja=ed&&ed.dataset.enxuta;
+ _fichaEnxutaV1();if(!ed||ja||!ed.dataset.enxuta)return;
+ // observação do último atendimento logo abaixo do nome, para ler antes de chamar
+ const prev=ed.querySelector('.hist-preview'),h3=ed.querySelector('h3');
+ if(prev&&h3){prev.classList.add('obs-antiga');prev.setAttribute('role','note');const sp=prev.querySelector('span');if(sp)sp.textContent='Leia antes de chamar · '+sp.textContent.charAt(0).toLowerCase()+sp.textContent.slice(1);prev.querySelector('a')?.remove();(ed.querySelector('.student-labels')||h3).after(prev);}
+ // dois botões: seguir para o próximo (principal) ou só salvar
+ const bar=ed.querySelector('.ficha-salvar-fixo'),salva=bar&&bar.querySelector('#crm-save');
+ if(salva){
+  const pos=crm.visible.indexOf(crm.edit),tem=pos>=0&&pos+1<crm.visible.length;
+  if(tem){salva.textContent='Salvar e ir para o próximo';salva.dataset.proximo='1';
+   const so=document.createElement('button');so.type='submit';so.setAttribute('form','crm-form');so.className='btn btn-gh';so.textContent='Só salvar';salva.after(so);}
+ }
+};
+document.addEventListener('submit',e=>{if(e.target.id==='crm-form')crm.irProximo=!!(e.submitter&&e.submitter.dataset.proximo);},true);
+const _proximoAlunoV1=proximoAluno;
+proximoAluno=function(savedKey){
+ if(crm.irProximo){crm.irProximo=false;const pos=crm.visible.findIndex(x=>x._key===savedKey),next=pos>=0?pos+1:(crm.lastIndex||0);
+  if(next<crm.visible.length){editCRM(next);return;}}
+ return _proximoAlunoV1(savedKey);
+};
