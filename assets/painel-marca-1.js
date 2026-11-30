@@ -1588,7 +1588,7 @@ proximoAluno=function(savedKey){
 
 // ══════ MEU DIA NOVO + COMEÇAR ATENDIMENTO NO ACOMPANHAMENTO (29/11/2026) ══════
 const FILA_ACOMP=[['late','Retornos atrasados','combinados que passaram',true],['promise','Promessas vencidas','prometeu e não pagou',true],['today','Retornos de hoje','combinados para hoje',false],['promise_today','Promessas de hoje','prometeu pagar hoje',false],['welcome','Recepção pendente','convidar para vir ao polo',false]];
-function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r))&&meuOuLivre(r));}
+function linhasDoDia(todos){const polo=$c('polo').value,hj=crmToday();return rawRows.filter(r=>(todos||crmState(r).lastContact!==hj)&&scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r))&&meuOuLivre(r));}
 // Meu dia (30/11/2026): só o que é da pessoa logada (ela marcou o último registro) ou o que ninguém pegou ainda. As listas continuam mostrando todos.
 function meuOuLivre(r){if(currentProfile?.role==='admin')return true;const a=crmState(r).author;return !a||(currentProfile&&String(a).trim().toLowerCase()===String(currentProfile.name||'').trim().toLowerCase());}
 renderMeuDia=function(){
@@ -1596,7 +1596,7 @@ renderMeuDia=function(){
  const t=crmToday(),ativo=$c('priority').value,rows=linhasDoDia();
  const cont=FILA_ACOMP.map(([k])=>rows.filter(r=>postSaleMatch(r,k,t)).length);
  const total=cont.reduce((a,b)=>a+b,0);
- const feitos=rows.filter(r=>crmState(r).lastContact===t).length;
+ const feitos=linhasDoDia(true).filter(r=>crmState(r).lastContact===t).length;
  const pct=total+feitos?Math.round(feitos*100/(total+feitos)):100;
  el.innerHTML=DIA.html({rotulo:'Meu dia',n:total,unidade:total===1?'aluno para atender hoje':'alunos para atender hoje',vazio:'Tudo em dia! Nenhum retorno, promessa ou recepção esperando.',
   pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'aluno atendido':'alunos atendidos')+(currentProfile?.role==='admin'?' hoje pela equipe':' hoje por você'),
