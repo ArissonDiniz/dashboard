@@ -772,6 +772,7 @@ function drawCRM(resetEditor=true){
     if((promiseMonth||promiseState)&&!promiseSituation(r,today))return false;
     if(promiseMonth&&!s.promised.startsWith(promiseMonth+'-'))return false;
     if(polo!=='TODOS'&&getPoloKey(r)!==polo)return false;
+    if(window.FG&&!FG.okAcomp(r))return false;
     if(query&&!((r.NOME||'')+' '+(r.CODIGO_ALUNO||'')+' '+r._key).toLocaleLowerCase('pt-BR').includes(query))return false;
     if(!matchesLabels(r,today))return false;
     if(status&&s.status!==status)return false;
@@ -1587,7 +1588,7 @@ proximoAluno=function(savedKey){
 
 // ══════ MEU DIA NOVO + COMEÇAR ATENDIMENTO NO ACOMPANHAMENTO (29/11/2026) ══════
 const FILA_ACOMP=[['late','Retornos atrasados','combinados que passaram',true],['promise','Promessas vencidas','prometeu e não pagou',true],['today','Retornos de hoje','combinados para hoje',false],['promise_today','Promessas de hoje','prometeu pagar hoje',false],['welcome','Recepção pendente','convidar para vir ao polo',false]];
-function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo));}
+function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r)));}
 renderMeuDia=function(){
  const el=document.getElementById('crm-meudia');if(!el||!crm.open||!window.DIA)return;
  const t=crmToday(),ativo=$c('priority').value,rows=linhasDoDia();

@@ -47,6 +47,7 @@ function prioridade(r){
   return 5;
 }
 function inView(r,v){
+  if(window.FG&&!FG.okCRM(r))return false;
   if(v==='inscrito'||v==='lead')return r.kind===v&&ativo(r);
   if(v==='quente')return ativo(r)&&quente(r);
   if(v==='conversa')return ativo(r)&&r.status==='Conversando';
@@ -354,10 +355,10 @@ function barras(lista,rot,val,extra){
 
 // Painel
 async function painel(per){
-  cc.pPer=per||cc.pPer||'mes';const [de,ate]=periodo(cc.pPer);const pl=cc.pPolo||'';
+  cc.pPer=per||cc.pPer||'mes';const [de,ate]=periodo(cc.pPer);const pl=(window.FG&&FG.polo)||'';
   const polos=[...new Set(cc.rows.map(r=>r.polo_id))].map(id=>[id,poloNome(id)||id]).sort((a,b)=>a[1].localeCompare(b[1]));
   const el=$('painel');el.innerHTML='<div class="cc-p-topo">'+seletorPeriodo('ccPainel',cc.pPer,['hoje','7','mes','sem'])+
-    (polos.length>1?'<label class="cc-p-polo">Polo<select onchange="ccPainelPolo(this.value)"><option value="">Todos os polos</option>'+polos.map(p=>'<option value="'+esc(p[0])+'"'+(p[0]===pl?' selected':'')+'>'+esc(p[1])+'</option>').join('')+'</select></label>':'')+
+    (false?'<label class="cc-p-polo">Polo<select onchange="ccPainelPolo(this.value)"><option value="">Todos os polos</option>'+polos.map(p=>'<option value="'+esc(p[0])+'"'+(p[0]===pl?' selected':'')+'>'+esc(p[1])+'</option>').join('')+'</select></label>':'')+
     '</div><p class="cc-muted">Carregando...</p>';
   try{
     const {data:d,error}=await db.rpc('crm_dashboard',{p_campaign:cc.campaign,p_from:de,p_to:ate,p_polo:pl||null});if(error)throw error;
@@ -379,23 +380,43 @@ window.ccPainelPolo=v=>{cc.pPolo=v;painel();};
 
 // Equipe (só administrador)
 async function equipe(per){
-  cc.ePer=per||cc.ePer||'hoje';const [de,ate]=periodo(cc.ePer);
+  cc.ePer=per||cc.ePer||'hoje';const [de,ate]=periodo(cc.ePer);const tk=cc.eqTk=(cc.eqTk||0)+1;
   const el=$('equipe');el.innerHTML='<div class="cc-p-topo">'+seletorPeriodo('ccEquipe',cc.ePer,['hoje','ontem','7','mes'])+'</div><p class="cc-muted">Carregando...</p>';
   try{
     const {data,error}=await db.rpc('crm_team',{p_campaign:cc.campaign,p_from:de,p_to:ate});if(error)throw error;
-    cc.time=data||[];
+    let lista=data||[];const fg=window.FG||{};
+    if(fg.colab)lista=lista.filter(t=>FG.mesmo(t.name,fg.colab));
+    if(fg.polo){
+      const dash=await db.rpc('crm_dashboard',{p_campaign:cc.campaign,p_from:de,p_to:ate,p_polo:fg.polo});
+      lista=await Promise.all(lista.map(async t=>{
+        const {data:dd}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:de,p_to:ate});
+        const h=(dd||[]).filter(x=>x.polo_id===fg.polo),c=s=>h.filter(x=>x.status===s).length;
+        const m=(dash.data?.ranking||[]).find(x=>FG.mesmo(x.name,t.name));
+        return {...t,contatos:h.length,pessoas:new Set(h.map(x=>x.name)).size,conversando:c('Conversando'),nao_atendeu:c('Não atendeu'),retornos:c('Retornar em outra data'),convalidacao:c('Aguardando convalidação'),
+          encerrados:h.filter(x=>['Sem interesse no momento','Número inexistente','Lista negra'].includes(x.status)).length,matriculas:m?m.matriculas:0,aguardando:0};
+      }));
+      lista=lista.filter(t=>t.contatos||t.matriculas);
+    }
+    if(tk!==cc.eqTk)return;
+    cc.time=lista;
     el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th>Encerrados</th><th>Matrículas</th></tr></thead><tbody>'+
       cc.time.map((t,i)=>'<tr><td><button type="button" class="cc-link cc-eq-nome" onclick="ccEquipeVer('+i+')">'+esc(t.name||'Sem nome')+'</button><span class="cc-sub">'+t.pessoas+' pessoas</span></td><td><strong>'+t.contatos+'</strong></td><td>'+t.conversando+'</td><td>'+t.nao_atendeu+'</td><td>'+t.retornos+'</td><td>'+t.convalidacao+'</td><td>'+t.encerrados+'</td><td><strong>'+t.matriculas+'</strong>'+(t.aguardando?'<span class="cc-sub">+'+t.aguardando+' aguardando</span>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="cc-eq-det"></div>':'<p class="cc-p-legenda">Ninguém registrou contato neste período.</p>';
-  }catch(e){el.querySelector('.cc-muted').textContent='Não consegui carregar a equipe: '+e.message;}
+  }catch(e){if(tk!==cc.eqTk)return;const m=el.querySelector('.cc-muted');if(m)m.textContent='Não consegui carregar a equipe: '+e.message;}
 }
 window.ccEquipe=p=>equipe(p);
 window.ccEquipeVer=async function(i){
   const t=cc.time[i],[de,ate]=periodo(cc.ePer),el=$('eq-det');if(!t||!el)return;
   if(el.dataset.aberto===String(i)&&el.innerHTML){el.innerHTML='';el.dataset.aberto='';return;}el.dataset.aberto=i;
   el.innerHTML='<h4>'+esc(t.name)+'</h4><p class="cc-muted">Carregando...</p>';
-  try{const {data,error}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:de,p_to:ate});if(error)throw error;
+  try{let {data,error}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:de,p_to:ate});if(error)throw error;if(window.FG?.polo)data=(data||[]).filter(h=>h.polo_id===FG.polo);
     el.innerHTML='<div class="cc-det-topo"><h4>O que '+esc(primeiro(t.name))+' fez ('+NOMES_PER[cc.ePer].toLowerCase()+')</h4><button type="button" class="btn btn-gh btn-sm" onclick="ccEquipeVer('+i+')">Recolher</button></div>'+(data.length?'<ol class="cc-hist">'+data.map(h=>'<li><strong>'+esc(h.name)+' · '+esc(rot(h.status))+(h.next&&h.status==='Retornar em outra data'?' ('+br(h.next)+')':'')+'</strong><span>'+(h.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(poloNome(h.polo_id))+' · '+new Date(h.at).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>'+(h.note?'<p>'+esc(h.note)+'</p>':'')+'</li>').join('')+'</ol>':'<p class="cc-muted">Nada registrado.</p>');
     el.scrollIntoView({block:'start',behavior:'smooth'});
   }catch(e){el.innerHTML='<p>Não consegui carregar: '+esc(e.message)+'</p>';}
 };
+// filtro único do menu (30/11/2026): redesenha o que estiver na tela
+window.ccFG=function(){try{
+  const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');
+  if($('dialog')?.open){cc.page=0;render();if(cc.modo==='painel')painel();if(cc.modo==='equipe')equipe();}
+}catch{}};
+window.ccAutores=()=>cc.rows.map(r=>r.author).filter(Boolean);
 })();

@@ -64,10 +64,10 @@ document.addEventListener('keydown',e=>{
 
 // números no menu: calouros ainda sem o 1º pagamento
 function badges(){
-  try{const n=(rawRows||[]).filter(r=>!r._missing&&!Core.paid(r)&&!crmCancelled(r)).length;
+  try{const n=(rawRows||[]).filter(r=>!r._missing&&!Core.paid(r)&&!crmCancelled(r)&&scope(r)&&(!window.FG||FG.okAcomp(r))).length;
     window.AREAS_badge('acomp',n,n+' calouros ainda sem o 1º pagamento');}catch{}
 }
-setInterval(badges,30000);
+setInterval(badges,30000);window.AREAS_recontar=badges;
 const pendentes={};
 window.AREAS_badge=(k,v,t)=>{pendentes[k]=[v,t];const b=document.getElementById('an-n-'+k);if(!b)return;b.hidden=!v;b.textContent=v>999?'999+':v;if(t)b.title=t;};
 
