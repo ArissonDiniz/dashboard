@@ -46,7 +46,7 @@ function prioridade(r){
   if(due(r))return 4;
   return 5;
 }
-function meu(r){return !r.author||String(r.author).trim().toLowerCase()===String(currentProfile?.name||'').trim().toLowerCase();}
+function meu(r){return currentProfile?.role==='admin'||!r.author||String(r.author).trim().toLowerCase()===String(currentProfile?.name||'').trim().toLowerCase();}
 function inView(r,v){
   if(window.FG&&!FG.okCRM(r))return false;
   if(v==='inscrito'||v==='lead')return r.kind===v&&ativo(r);
