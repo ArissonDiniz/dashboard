@@ -1588,7 +1588,9 @@ proximoAluno=function(savedKey){
 
 // ══════ MEU DIA NOVO + COMEÇAR ATENDIMENTO NO ACOMPANHAMENTO (29/11/2026) ══════
 const FILA_ACOMP=[['late','Retornos atrasados','combinados que passaram',true],['promise','Promessas vencidas','prometeu e não pagou',true],['today','Retornos de hoje','combinados para hoje',false],['promise_today','Promessas de hoje','prometeu pagar hoje',false],['welcome','Recepção pendente','convidar para vir ao polo',false]];
-function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r)));}
+function linhasDoDia(){const polo=$c('polo').value;return rawRows.filter(r=>scope(r)&&!r._missing&&!crmCancelled(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r))&&meuOuLivre(r));}
+// Meu dia (30/11/2026): só o que é da pessoa logada (ela marcou o último registro) ou o que ninguém pegou ainda. As listas continuam mostrando todos.
+function meuOuLivre(r){const a=crmState(r).author;return !a||(currentProfile&&String(a).trim().toLowerCase()===String(currentProfile.name||'').trim().toLowerCase());}
 renderMeuDia=function(){
  const el=document.getElementById('crm-meudia');if(!el||!crm.open||!window.DIA)return;
  const t=crmToday(),ativo=$c('priority').value,rows=linhasDoDia();
@@ -1597,7 +1599,7 @@ renderMeuDia=function(){
  const feitos=rows.filter(r=>crmState(r).lastContact===t).length;
  const pct=total+feitos?Math.round(feitos*100/(total+feitos)):100;
  el.innerHTML=DIA.html({rotulo:'Meu dia',n:total,unidade:total===1?'aluno para atender hoje':'alunos para atender hoje',vazio:'Tudo em dia! Nenhum retorno, promessa ou recepção esperando.',
-  pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'aluno atendido':'alunos atendidos')+' hoje pela equipe',
+  pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'aluno atendido':'alunos atendidos')+' hoje por você',
   acao:'comecarAcomp()',dica:'Começa pelos atrasados. Depois de salvar, o próximo abre sozinho.',
   passos:FILA_ACOMP.map(([k,tt,d,u],i)=>({n:cont[i],t:tt,d,urgente:u,ativo:ativo===k,onclick:"abrirMeuDia('"+(ativo===k?'':k)+"')"})),
   extra:ativo?'<button type="button" class="dia-todos" onclick="abrirMeuDia(\'\')">Ver todos os alunos</button>':''});

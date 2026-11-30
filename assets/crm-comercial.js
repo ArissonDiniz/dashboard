@@ -46,14 +46,15 @@ function prioridade(r){
   if(due(r))return 4;
   return 5;
 }
+function meu(r){return !r.author||String(r.author).trim().toLowerCase()===String(currentProfile?.name||'').trim().toLowerCase();}
 function inView(r,v){
   if(window.FG&&!FG.okCRM(r))return false;
   if(v==='inscrito'||v==='lead')return r.kind===v&&ativo(r);
   if(v==='quente')return ativo(r)&&quente(r);
-  if(v==='conversa')return ativo(r)&&r.status==='Conversando';
-  if(v==='retorno')return ativo(r)&&!!r.status&&r.status!=='Conversando'&&due(r);
+  if(v==='conversa')return ativo(r)&&r.status==='Conversando'&&meu(r);
+  if(v==='retorno')return ativo(r)&&!!r.status&&r.status!=='Conversando'&&due(r)&&meu(r);
   if(v==='semcontato')return ativo(r)&&!r.status&&!quente(r);
-  if(v==='fila')return ativo(r)&&!travado(r)&&(r.status==='Conversando'||!r.status||due(r));
+  if(v==='fila')return ativo(r)&&!travado(r)&&(r.status==='Conversando'||!r.status||due(r))&&meu(r);
   if(v==='mat')return r.status==='Matrícula feita';
   if(v==='hoje')return ativo(r)&&!!r.status&&(due(r)||r.status==='Conversando');
   if(v==='agenda')return r.status==='Retornar em outra data'&&!closed(r);
