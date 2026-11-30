@@ -78,7 +78,10 @@ function montar(){
 }
 function abrir(on){
   const pop=document.getElementById('fg-pop'),b=document.getElementById('fg-btn');if(!pop)return;
-  pop.hidden=!on;b.setAttribute('aria-expanded',String(on));if(!on)return;
+  pop.hidden=!on;b.setAttribute('aria-expanded',String(on));
+  // por cima das telas em tela cheia (acompanhamento/CRM ficam na camada do topo)
+  if(pop.showPopover){if(!pop.hasAttribute('popover'))pop.setAttribute('popover','manual');try{on?pop.showPopover():pop.hidePopover();}catch{}}
+  if(!on)return;
   const rc=b.getBoundingClientRect();pop.style.top=Math.round(rc.bottom+8)+'px';pop.style.right=Math.max(16,Math.round(innerWidth-rc.right))+'px';
   const lp=polos().slice().sort((a,c)=>nomePolo(a).localeCompare(nomePolo(c),'pt-BR')),tv=travado();
   const cols=colaboradores();

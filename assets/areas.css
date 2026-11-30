@@ -78,3 +78,8 @@ html[data-area=acomp] .hdr,html[data-area=crm] .hdr{display:none}
 .fg-h{margin:0;font:700 14px 'Titillium Web',sans-serif}
 .fg-n{margin:-6px 0 0;font-size:11.5px;color:#575756;line-height:1.35}
 @media (max-width:760px){.fg-t{display:none}.fg-v{max-width:110px}}
+
+.fg-pop[popover]{margin:0;inset:auto;border:0;overflow:visible}
+#areas-nav .fg-pop button{flex-direction:row;align-items:center;min-height:40px;color:var(--preto);background:transparent;border:2px solid var(--preto);justify-content:center}
+#areas-nav .fg-pop button:disabled{opacity:.45;cursor:default}
+#areas-nav .fg-pop select{color:var(--preto);background:#fff}
