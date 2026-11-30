@@ -9,12 +9,13 @@ const ST={
   'Aguardando convalidação':{cls:'cc-s-conv',ico:'Aguardando convalidação',help:'Vai para a aba Convalidação.'},
   'Retornar em outra data':{cls:'cc-s-date',ico:'Retornar em outra data',help:'Some da lista e volta na data escolhida.'},
   'Sem interesse no momento':{cls:'cc-s-off',ico:'Sem interesse no momento',help:'Sai da lista. Pode voltar em outro semestre.'},
+  'Curso não ofertado no momento':{cls:'cc-s-off',ico:'Curso não ofertado no momento',help:'O polo não oferta esse curso agora. Sai da lista e pode voltar em outro semestre.'},
   'Número inexistente':{cls:'cc-s-off',ico:'Número inexistente',help:'Sai da lista.'},
   'Lista negra':{cls:'cc-s-black',ico:'Lista negra',help:'Nunca mais aparece, nem em planilha nova.'}
 };
 // no banco continua 'Não atendeu'; na tela aparece "Sem resposta"
 function rot(s){return s==='Não atendeu'?'Sem resposta':s;}
-const CLOSED=['Sem interesse no momento','Número inexistente','Lista negra'];
+const CLOSED=['Sem interesse no momento','Curso não ofertado no momento','Número inexistente','Lista negra'];
 const PAGE=50;
 const cc={rows:[],view:'inscrito',page:0,edit:null,saving:false,loading:false,campaign:null};
 const $=id=>document.getElementById('cc-'+id);
@@ -59,7 +60,7 @@ function inView(r,v){
   if(v==='hoje')return ativo(r)&&!!r.status&&(due(r)||r.status==='Conversando');
   if(v==='agenda')return r.status==='Retornar em outra data'&&!closed(r);
   if(v==='conv')return r.status==='Aguardando convalidação';
-  if(v==='fim')return r.status==='Sem interesse no momento'||r.status==='Número inexistente';
+  if(v==='fim')return ['Sem interesse no momento','Curso não ofertado no momento','Número inexistente'].includes(r.status);
   return true;
 }
 function filtered(){
@@ -394,7 +395,7 @@ async function equipe(per){
         const h=(dd||[]).filter(x=>x.polo_id===fg.polo),c=s=>h.filter(x=>x.status===s).length;
         const m=(dash.data?.ranking||[]).find(x=>FG.mesmo(x.name,t.name));
         return {...t,contatos:h.length,pessoas:new Set(h.map(x=>x.name)).size,conversando:c('Conversando'),nao_atendeu:c('Não atendeu'),retornos:c('Retornar em outra data'),convalidacao:c('Aguardando convalidação'),
-          encerrados:h.filter(x=>['Sem interesse no momento','Número inexistente','Lista negra'].includes(x.status)).length,matriculas:m?m.matriculas:0,aguardando:0};
+          encerrados:h.filter(x=>['Sem interesse no momento','Curso não ofertado no momento','Número inexistente','Lista negra'].includes(x.status)).length,matriculas:m?m.matriculas:0,aguardando:0};
       }));
       lista=lista.filter(t=>t.contatos||t.matriculas);
     }
