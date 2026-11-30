@@ -1629,3 +1629,29 @@ proximoAluno=function(savedKey){
 // fechar a ficha na mão sai da fila
 const _cancelEditFila=cancelEditCRM;
 cancelEditCRM=function(...a){crm.fila=false;return _cancelEditFila.apply(this,a);};
+
+// ══════ AVISOS ANTES DE SALVAR NO ACOMPANHAMENTO (30/11/2026) ══════
+// Não obriga nada: avisa o que parece esquecido ou estranho e pede confirmação.
+const _saveCRMAvisos=saveCRM;
+saveCRM=async function(){
+ if(crm.saving||!crm.edit||crm._conferido)return _saveCRMAvisos();
+ const t=crmToday(),ant=crmState(crm.edit),v=id=>($c(id)?.value||'');
+ const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+ const status=v('edit-status'),last=v('last'),next=v('next'),notes=v('notes').trim(),welcome=v('welcome'),outcome=v('outcome');
+ const fechado=['Contato inexistente','Solicitou cancelamento','Cancelado','Aluno ProUni ou com bolsa 100%'].includes(status)||welcome==='Concluído';
+ const mudou=status!==ant.status||notes!==(ant.notes||'').trim()||next!==(ant.nextContact||'')||welcome!==(ant.welcome||'')||(outcome&&outcome!==(ant.outcome||''));
+ // 1) último contato antigo: o caso mais comum de esquecimento
+ if(mudou&&last!==t&&!['Não contatado'].includes(status)){
+  const r=await caixa(last?'O "Último contato" está em '+br(last)+'. Você falou (ou tentou falar) com o aluno hoje?':'O "Último contato" está vazio. Você falou (ou tentou falar) com o aluno hoje?',{titulo:'Confira a data do contato',ok:'Sim, foi hoje',cancelar:'Não, manter a data'});
+  if(r){$c('last').value=t;$c('last').dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ const L=$c('last').value,av=[];
+ if(L===t&&notes===(ant.notes||'').trim())av.push('A observação é a mesma do atendimento anterior. Vale escrever o que foi conversado hoje.');
+ if(!fechado&&!next)av.push('Está sem data de próximo contato. O aluno pode ficar esquecido.');
+ else if(!fechado&&next&&next<t)av.push('O próximo contato ('+br(next)+') já passou. O aluno vai aparecer como atrasado.');
+ else if(!fechado&&next===t&&L===t)av.push('O próximo contato está para hoje mesmo. Se já falou com ele hoje, o normal é marcar outro dia.');
+ if(status==='Não contatado'&&L)av.push('A situação está "Não contatado", mas há data de contato. Confira a situação.');
+ if(outcome==='Prometeu pagamento'&&v('promised')&&next&&next>v('promised'))av.push('O próximo contato ('+br(next)+') é depois da data prometida ('+br(v('promised'))+'). O normal é retornar até o dia da promessa.');
+ if(av.length&&!(await caixa('• '+av.join('\n• '),{titulo:'Antes de salvar, confira',ok:'Está certo, salvar',cancelar:'Voltar e corrigir'})))return;
+ crm._conferido=true;try{return await _saveCRMAvisos();}finally{crm._conferido=false;}
+};
