@@ -70,7 +70,7 @@ html[data-area=acomp] .hdr,html[data-area=crm] .hdr{display:none}
 .fg-v{font-weight:700;font-size:14px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg-seta{width:18px;height:18px;flex:none;transition:transform .2s}
 .fg-btn[aria-expanded=true] .fg-seta{transform:rotate(180deg)}
-.fg-pop{position:fixed;z-index:1000;width:310px;max-width:calc(100vw - 32px);background:#fff;color:#231F20;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:18px;display:grid;gap:12px;text-align:left;border-top:5px solid #FFDD00}
+.fg-pop{position:fixed;z-index:1000;width:310px;max-width:calc(100vw - 32px);background:#fff;color:#231F20;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:18px;display:grid;gap:12px;text-align:left}
 .fg-pop[hidden]{display:none}
 .fg-pop label{display:grid;gap:4px;font:600 12px 'Titillium Web',sans-serif;color:#575756}
 .fg-pop select{min-height:42px;border-radius:10px;border:1.5px solid #d9d9d9;padding:0 10px;font:600 14px 'Titillium Web',sans-serif;color:#231F20;background:#fff}
