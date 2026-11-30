@@ -401,7 +401,7 @@ async function equipe(per){
     }
     if(tk!==cc.eqTk)return;
     cc.time=lista;
-    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th>Encerrados</th><th>Matrículas</th></tr></thead><tbody>'+
+    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th title="Saíram da lista: sem interesse, número inexistente, lista negra ou curso não ofertado">Atendidos</th><th>Matrículas</th></tr></thead><tbody>'+
       cc.time.map((t,i)=>'<tr><td><button type="button" class="cc-link cc-eq-nome" onclick="ccEquipeVer('+i+')">'+esc(t.name||'Sem nome')+'</button><span class="cc-sub">'+t.pessoas+' pessoas</span></td><td><strong>'+t.contatos+'</strong></td><td>'+t.conversando+'</td><td>'+t.nao_atendeu+'</td><td>'+t.retornos+'</td><td>'+t.convalidacao+'</td><td>'+t.encerrados+'</td><td><strong>'+t.matriculas+'</strong>'+(t.aguardando?'<span class="cc-sub">+'+t.aguardando+' aguardando</span>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="cc-eq-det"></div>':'<p class="cc-p-legenda">Ninguém registrou contato neste período.</p>';
   }catch(e){if(tk!==cc.eqTk)return;const m=el.querySelector('.cc-muted');if(m)m.textContent='Não consegui carregar a equipe: '+e.message;}
 }
