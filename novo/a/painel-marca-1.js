@@ -10,7 +10,7 @@ window.APP_CONFIG = Object.freeze({
 /* Regras compartilhadas e testáveis. Datas civis no fuso da campanha. */
 (function(root){
  const clean=v=>String(v??'').trim();
- const statuses=['Não contatado','Contatado','Aguardando retorno','Retornar depois','Contato inexistente','Solicitou cancelamento','Cancelado','Aguardando convalidação','Aluno ProUni ou com bolsa 100%'];
+ const statuses=['Não contatado','Contatado','Aguardando retorno','Retornar depois','Contato inexistente','Solicitou cancelamento','Cancelado','Aguardando convalidação','Aluno ProUni ou com bolsa 100%','Não concluiu o ensino médio'];
  let exempt=()=>false;function setExempt(f){exempt=f;}
  let dueHook=null;function setDue(f){dueHook=f;}
  const empty=()=>({welcome:'Pendente',outcome:'Não informado',promised:'',event:'record_update',status:statuses[0],notes:'',lastContact:'',nextContact:'',author:'',updatedAt:'',version:0});
@@ -819,7 +819,7 @@ function drawEditor(r,history){
   const s=crmState(r);crm.editVersion=s.version;
   $c('editor').hidden=false;
   $c('editor').innerHTML='<div class="ficha-topo"><button class="btn btn-gh drawer-close" onclick="cancelEditCRM()">Fechar ficha (Esc)</button></div><h3 tabindex="-1">'+esc(r.NOME)+'</h3>'+studentLabels(r)+fichaDados(r)+
-    lastNotePreview(history)+'<h4 class="ficha-secao">Registrar atendimento</h4>'+botoesRapidos()+'<div id="crm-editor-message" role="status" aria-live="polite"></div><form id="crm-form"><div class="crm-bar crm-status-bar"><label class="crm-status-field">Situação do aluno<select id="crm-edit-status">'+Core.statuses.map(v=>'<option'+(v===s.status?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label></div><div class="crm-bar"><label>Último contato<input type="date" id="crm-last" max="'+crmToday()+'" value="'+esc(s.lastContact)+'"></label><label>Próximo contato<input type="date" id="crm-next" value="'+esc(s.nextContact)+'"></label></div>'+followupFields(s)+'<label>Observações (atualize a cada atendimento)<textarea id="crm-notes" maxlength="6000" placeholder="O que foi conversado, combinado ou descoberto sobre o aluno">'+esc(s.notes)+'</textarea></label><div class="crm-bar crm-save-bar"><button type="submit" id="crm-save" class="btn">Salvar atendimento</button><button type="button" class="btn btn-gh" onclick="cancelEditCRM()">Fechar</button></div></form><div id="crm-conflict"></div>'+historyHTML(history);
+    lastNotePreview(history)+'<h4 class="ficha-secao">Registrar atendimento</h4>'+botoesRapidos()+'<div id="crm-editor-message" role="status" aria-live="polite"></div><form id="crm-form"><div class="crm-bar crm-status-bar"><label class="crm-status-field">Situação do aluno<select id="crm-edit-status">'+Core.statuses.map(v=>'<option value="'+esc(v)+'"'+(v===s.status?' selected':'')+'>'+esc(v==='Contato inexistente'?'Número inexistente':v)+'</option>').join('')+'</select></label></div><div class="crm-bar"><label>Último contato<input type="date" id="crm-last" max="'+crmToday()+'" value="'+esc(s.lastContact)+'"></label><label>Próximo contato<input type="date" id="crm-next" value="'+esc(s.nextContact)+'"></label></div>'+followupFields(s)+'<label>Observações (atualize a cada atendimento)<textarea id="crm-notes" maxlength="6000" placeholder="O que foi conversado, combinado ou descoberto sobre o aluno">'+esc(s.notes)+'</textarea></label><div class="crm-bar crm-save-bar"><button type="submit" id="crm-save" class="btn">Salvar atendimento</button><button type="button" class="btn btn-gh" onclick="cancelEditCRM()">Fechar</button></div></form><div id="crm-conflict"></div>'+historyHTML(history);
   $c('form').addEventListener('input',()=>{crm.dirty=true;});
   $c('form').addEventListener('submit',e=>{e.preventDefault();saveCRM();});
   $c('editor').scrollTop=0;$c('editor').querySelector('h3').focus();
@@ -1368,11 +1368,11 @@ fichaDados=function(r){
 };
 const RAPIDOS={
  naoAtendeu:'Liguei e não atendeu',conversou:'Conversei com o aluno',vaiPagar:'Prometeu pagamento',agendouRecepcao:'Agendei a recepção no polo',recepcaoFeita:'Recepção realizada',convalidacao:'Aguardando convalidação',
- bolsa:'Bolsa 100%',querCancelar:'Quer cancelar',voltar:'Quer voltar a estudar',confirmouCancel:'Confirmou o cancelamento',boasVindas:'Boas-vindas feitas'
+ bolsa:'Bolsa 100%',querCancelar:'Quer cancelar',voltar:'Quer voltar a estudar',confirmouCancel:'Confirmou o cancelamento',boasVindas:'Boas-vindas feitas',numeroInexistente:'Número inexistente',ensinoMedio:'Não concluiu o ensino médio'
 };
 botoesRapidos=function(){
  const r=crm.edit;const tipo=r?tipoAluno(r):'naoPagou';
- const lista={naoPagou:['naoAtendeu','vaiPagar','agendouRecepcao','recepcaoFeita','convalidacao','bolsa','querCancelar','conversou'],prouni:['naoAtendeu','boasVindas','agendouRecepcao','recepcaoFeita'],pago:['naoAtendeu','boasVindas','agendouRecepcao','recepcaoFeita'],cancelado:['naoAtendeu','voltar','confirmouCancel']}[tipo];
+ const lista={naoPagou:['naoAtendeu','vaiPagar','agendouRecepcao','recepcaoFeita','convalidacao','bolsa','querCancelar','conversou','ensinoMedio','numeroInexistente'],prouni:['naoAtendeu','boasVindas','agendouRecepcao','recepcaoFeita','ensinoMedio','numeroInexistente'],pago:['naoAtendeu','boasVindas','agendouRecepcao','recepcaoFeita','ensinoMedio','numeroInexistente'],cancelado:['naoAtendeu','voltar','confirmouCancel','numeroInexistente']}[tipo];
  return '<div class="rapido"><span>Atendimento rápido</span><div class="rapido-botoes">'+lista.map(k=>'<button type="button" class="btn btn-gh" onclick="preencherRapido(\''+k+'\')">'+RAPIDOS[k]+'</button>').join('')+'</div><small>O botão preenche a ficha. Confira, escreva a observação e salve.</small></div>';
 };
 const _preencherV1=preencherRapido;
@@ -1387,7 +1387,9 @@ preencherRapido=function(tipo){
   confirmouCancel:()=>{set('last',hoje);set('event','contact');set('outcome','Conversou');set('edit-status','Cancelado');set('next','');},
   agendouRecepcao:()=>{set('last',hoje);set('event','contact');set('welcome','Agendada');if($c('outcome').value==='Não informado')set('outcome','Conversou');set('edit-status','Retornar depois');set('next',amanha);$c('next').focus();},
   recepcaoFeita:()=>{set('last',hoje);set('event','contact');set('welcome','Concluído');set('outcome','Conversou');set('edit-status','Contatado');set('next','');},
-  boasVindas:()=>{set('last',hoje);set('event','contact');set('outcome','Conversou');set('edit-status','Contatado');set('next','');}
+  boasVindas:()=>{set('last',hoje);set('event','contact');set('outcome','Conversou');set('edit-status','Contatado');set('next','');},
+  numeroInexistente:()=>{set('last',hoje);set('edit-status','Contato inexistente');set('next','');},
+  ensinoMedio:()=>{set('last',hoje);set('event','contact');set('outcome','Conversou');set('edit-status','Não concluiu o ensino médio');set('next','');}
  };
  if(extra[tipo]){extra[tipo]();crm.dirty=true;messageCRM('Campos preenchidos. Confira, escreva a observação e salve.');$c('notes').focus();}
  else _preencherV1(tipo);
@@ -1409,7 +1411,7 @@ function etapaAtendimento(s,prev){
  if(s.outcome==='Sem resposta'||s.welcome==='Tentativa sem resposta')return ['Tentou contato, sem resposta','et-neutro'];
  if(s.outcome==='Conversou')return ['Conversou com o aluno','et-neutro'];
  if(s.welcome==='Agendada')return ['Recepção agendada: aguardando vir ao polo','et-espera'];
- const porSituacao={'Aguardando retorno':['Aguardando retorno do aluno','et-espera'],'Retornar depois':['Retornar em '+(dm(s.nextContact)||'outra data'),'et-espera'],'Contatado':['Contato feito','et-neutro'],'Contato inexistente':['Telefone não existe','et-alerta']};
+ const porSituacao={'Aguardando retorno':['Aguardando retorno do aluno','et-espera'],'Retornar depois':['Retornar em '+(dm(s.nextContact)||'outra data'),'et-espera'],'Contatado':['Contato feito','et-neutro'],'Contato inexistente':['Número inexistente','et-alerta'],'Não concluiu o ensino médio':['Não concluiu o ensino médio','et-alerta']};
  if(porSituacao[s.status])return porSituacao[s.status];
  if(s.notes&&(!prev||s.notes!==prev.notes))return ['Anotação','et-neutro'];
  return ['Atendimento registrado','et-neutro'];
@@ -1647,7 +1649,7 @@ saveCRM=async function(){
  const t=crmToday(),ant=crmState(crm.edit),v=id=>($c(id)?.value||'');
  const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
  const status=v('edit-status'),last=v('last'),next=v('next'),notes=v('notes').trim(),welcome=v('welcome'),outcome=v('outcome');
- const fechado=['Contato inexistente','Solicitou cancelamento','Cancelado','Aluno ProUni ou com bolsa 100%'].includes(status)||welcome==='Concluído';
+ const fechado=['Contato inexistente','Solicitou cancelamento','Cancelado','Aluno ProUni ou com bolsa 100%','Não concluiu o ensino médio'].includes(status)||welcome==='Concluído';
  const mudou=status!==ant.status||notes!==(ant.notes||'').trim()||next!==(ant.nextContact||'')||welcome!==(ant.welcome||'')||(outcome&&outcome!==(ant.outcome||''));
  // 1) último contato antigo: o caso mais comum de esquecimento
  if(mudou&&last!==t&&!['Não contatado'].includes(status)){
