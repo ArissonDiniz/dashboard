@@ -143,7 +143,7 @@ function situacao(r){
   const of=String(r.offer||'').toLowerCase(),orig=String(r.origin||'').toLowerCase();
   if(r.status==='Aguardando convalidação')return 'convalidacao';
   if(r.status==='Retornar em outra data')return 'retorno';
-  if(r.status==='Conversando')return 'conversando';
+  if(r.status==='Conversando'||r.status==='Aguardando resposta')return 'conversando';
   if(r.status==='Não atendeu')return r.attempts>=2?'sem_resp_ult':'sem_resp';
   if(r.kind==='inscrito'){
     if(of.includes('segunda'))return 'ins_segunda';

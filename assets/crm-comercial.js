@@ -4,19 +4,22 @@
 'use strict';
 const ST={
   'Matrícula feita':{cls:'cc-s-mat',help:'Conta para você. Fica aguardando o relatório do portal confirmar.'},
-  'Não atendeu':{cls:'cc-s-wait',ico:'Sem resposta',btn:'Mandei mensagem, sem resposta',help:'Volta para a lista com uma mensagem de nova tentativa: na 1ª vez amanhã, na 2ª em 2 dias, depois em 4 dias.'},
+  'Não atendeu':{cls:'cc-s-wait',ico:'Sem resposta',btn:'Mandei mensagem, sem resposta',help:'Sai da sua lista e volta para nova tentativa: amanhã, depois em 3 dias, depois em 7 dias e, a partir daí, de 15 em 15 dias.'},
+  'Aguardando resposta':{cls:'cc-s-talk',ico:'Aguardando resposta',btn:'Entrei em contato, aguardando resposta',help:'Fica no topo da sua lista. Se em 20 a 30 minutos a pessoa não responder, marque Sem resposta.'},
   'Conversando':{cls:'cc-s-talk',ico:'Conversando',help:'Fica no topo da sua lista.'},
   'Aguardando convalidação':{cls:'cc-s-conv',ico:'Aguardando convalidação',help:'Vai para a aba Convalidação.'},
   'Retornar em outra data':{cls:'cc-s-date',ico:'Retornar em outra data',help:'Some da lista e volta na data escolhida.'},
   'Sem interesse no momento':{cls:'cc-s-off',ico:'Sem interesse no momento',help:'Sai da lista. Pode voltar em outro semestre.'},
   'Curso não ofertado no momento':{cls:'cc-s-off',ico:'Curso não ofertado no momento',help:'O polo não oferta esse curso agora. Sai da lista e pode voltar em outro semestre.'},
+  'Não concluiu o ensino médio':{cls:'cc-s-off',ico:'Não concluiu o ensino médio',help:'Sai da lista. Volta em outro semestre só se vier de novo na planilha do portal.'},
   'Número inexistente':{cls:'cc-s-off',ico:'Número inexistente',help:'Sai da lista.'},
   'Lista negra':{cls:'cc-s-black',ico:'Lista negra',help:'Nunca mais aparece, nem em planilha nova.'}
 };
 // no banco continua 'Não atendeu'; na tela aparece "Sem resposta"
 function rot(s){return s==='Não atendeu'?'Sem resposta':s;}
-const CLOSED=['Sem interesse no momento','Curso não ofertado no momento','Número inexistente','Lista negra'];
+const CLOSED=['Sem interesse no momento','Curso não ofertado no momento','Não concluiu o ensino médio','Número inexistente','Lista negra'];
 const PAGE=50;
+const conversa=r=>r.status==='Conversando'||r.status==='Aguardando resposta';
 const cc={rows:[],view:'inscrito',page:0,edit:null,saving:false,loading:false,campaign:null};
 const $=id=>document.getElementById('cc-'+id);
 
@@ -40,7 +43,7 @@ function travado(r){return !!cc.locks?.[r.pkey];}
 // novo: ainda sem contato e chegou há até 2 dias
 function quente(r){const d=dias(r.created);return !r.status&&d!==null&&d<=2;}
 function prioridade(r){
-  if(r.status==='Conversando')return 0;
+  if(conversa(r))return 0;
   if(due(r)&&r.status==='Retornar em outra data')return 1;
   if(quente(r))return 2;
   if(!r.status)return 3;
@@ -52,15 +55,15 @@ function inView(r,v){
   if(window.FG&&!FG.okCRM(r))return false;
   if(v==='inscrito'||v==='lead')return r.kind===v&&ativo(r);
   if(v==='quente')return ativo(r)&&quente(r);
-  if(v==='conversa')return ativo(r)&&r.status==='Conversando'&&meu(r);
-  if(v==='retorno')return ativo(r)&&!!r.status&&r.status!=='Conversando'&&due(r)&&meu(r);
+  if(v==='conversa')return ativo(r)&&conversa(r)&&meu(r);
+  if(v==='retorno')return ativo(r)&&!!r.status&&!conversa(r)&&due(r)&&meu(r);
   if(v==='semcontato')return ativo(r)&&!r.status&&!quente(r);
-  if(v==='fila')return ativo(r)&&!travado(r)&&(r.status==='Conversando'||!r.status||due(r))&&meu(r);
+  if(v==='fila')return ativo(r)&&!travado(r)&&(conversa(r)||!r.status||due(r))&&meu(r);
   if(v==='mat')return r.status==='Matrícula feita';
-  if(v==='hoje')return ativo(r)&&!!r.status&&(due(r)||r.status==='Conversando');
+  if(v==='hoje')return ativo(r)&&!!r.status&&(due(r)||conversa(r));
   if(v==='agenda')return r.status==='Retornar em outra data'&&!closed(r);
   if(v==='conv')return r.status==='Aguardando convalidação';
-  if(v==='fim')return ['Sem interesse no momento','Curso não ofertado no momento','Número inexistente'].includes(r.status);
+  if(v==='fim')return ['Sem interesse no momento','Curso não ofertado no momento','Não concluiu o ensino médio','Número inexistente'].includes(r.status);
   return true;
 }
 function filtered(){
@@ -141,7 +144,7 @@ function render(){
   const fila=c.fila,feitos=cc.sum?.meus_hoje||0,total=feitos+fila,pct=total?Math.round(feitos*100/total):100;
   const chip=(v,t)=>'<button type="button" class="cc-chip'+(cc.view===v?' cc-ativo':'')+'" data-v="'+v+'" onclick="ccView(this.dataset.v)"'+(c[v]?'':' disabled')+'><strong>'+c[v]+'</strong> '+t+'</button>';
   const mm=cc.sum?.minhas_matriculas||0,ma=cc.sum?.minhas_aguardando||0;
-  const passos=[['conversa','Conversando','responda primeiro'],['quente','Novos','chegaram há até 2 dias'],['retorno','Retornos de hoje','combinados para hoje'],['semcontato','Sem contato','ainda ninguém falou']];
+  const passos=[['conversa','Conversando','inclui aguardando resposta'],['quente','Novos','chegaram há até 2 dias'],['retorno','Retornos de hoje','combinados para hoje'],['semcontato','Sem contato','ainda ninguém falou']];
   $('meudia').innerHTML=DIA.html({rotulo:'Meu dia',n:fila,unidade:fila===1?'pessoa para chamar hoje':'pessoas para chamar hoje',vazio:'Tudo em dia! Ninguém esperando contato agora.',
     pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
@@ -266,9 +269,18 @@ window.ccPick=function(b){
   const s=b.dataset.s;
   document.querySelectorAll('.cc-opt').forEach(x=>x.setAttribute('aria-pressed',x===b));
   $('date-wrap').hidden=s!=='Retornar em outra data';if(s==='Retornar em outra data')$('date').focus();
-  $('escolha').innerHTML='Resultado: <strong>'+esc(rot(s))+'</strong>. '+esc(ST[s].help);
+  $('escolha').innerHTML='Resultado: <strong>'+esc(rot(s))+'</strong>. '+esc(efeito(cc.edit,s));
   $('save').disabled=false;$('save').textContent=s==='Lista negra'?'Colocar na lista negra e ir para o próximo':s==='Matrícula feita'?'Registrar matrícula e ir para o próximo':'Salvar e ir para o próximo';
 };
+// o que acontece com a pessoa ao salvar, dito antes de confirmar
+function efeito(r,s){
+  const nome=primeiro(r?.name)||'A pessoa';
+  if(s==='Não atendeu'){
+    const n=r?.attempts||0,d=[1,3,7,15][Math.min(n,3)],volta=addDays(today(),d);
+    return nome+' sai da sua lista agora e volta '+(d===1?'amanhã':'em '+d+' dias')+' ('+br(volta)+') para a '+(n+2)+'ª tentativa. A sequência é: amanhã, 3 dias, 7 dias e depois de 15 em 15 dias.';
+  }
+  return ST[s].help;
+}
 window.ccSave=async function(s){
   const r=cc.edit;if(!r||cc.saving||!ST[s])return;
   const next=s==='Retornar em outra data'?$('date').value:null,note=$('note').value;
@@ -394,14 +406,14 @@ async function equipe(per){
         const {data:dd}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:de,p_to:ate});
         const h=(dd||[]).filter(x=>x.polo_id===fg.polo),c=s=>h.filter(x=>x.status===s).length;
         const m=(dash.data?.ranking||[]).find(x=>FG.mesmo(x.name,t.name));
-        return {...t,contatos:h.length,pessoas:new Set(h.map(x=>x.name)).size,conversando:c('Conversando'),nao_atendeu:c('Não atendeu'),retornos:c('Retornar em outra data'),convalidacao:c('Aguardando convalidação'),
-          encerrados:h.filter(x=>['Sem interesse no momento','Curso não ofertado no momento','Número inexistente','Lista negra'].includes(x.status)).length,matriculas:m?m.matriculas:0,aguardando:0};
+        return {...t,contatos:h.length,pessoas:new Set(h.map(x=>x.name)).size,conversando:c('Conversando')+c('Aguardando resposta'),nao_atendeu:c('Não atendeu'),retornos:c('Retornar em outra data'),convalidacao:c('Aguardando convalidação'),
+          encerrados:h.filter(x=>CLOSED.includes(x.status)).length,matriculas:m?m.matriculas:0,aguardando:0};
       }));
       lista=lista.filter(t=>t.contatos||t.matriculas);
     }
     if(tk!==cc.eqTk)return;
     cc.time=lista;
-    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th title="Saíram da lista: sem interesse, número inexistente, lista negra ou curso não ofertado">Atendidos</th><th>Matrículas</th></tr></thead><tbody>'+
+    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th title="Saíram da lista: sem interesse, número inexistente, lista negra, curso não ofertado ou não concluiu o ensino médio">Atendidos</th><th>Matrículas</th></tr></thead><tbody>'+
       cc.time.map((t,i)=>'<tr><td><button type="button" class="cc-link cc-eq-nome" onclick="ccEquipeVer('+i+')">'+esc(t.name||'Sem nome')+'</button><span class="cc-sub">'+t.pessoas+' pessoas</span></td><td><strong>'+t.contatos+'</strong></td><td>'+t.conversando+'</td><td>'+t.nao_atendeu+'</td><td>'+t.retornos+'</td><td>'+t.convalidacao+'</td><td>'+t.encerrados+'</td><td><strong>'+t.matriculas+'</strong>'+(t.aguardando?'<span class="cc-sub">+'+t.aguardando+' aguardando</span>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="cc-eq-det"></div>':'<p class="cc-p-legenda">Ninguém registrou contato neste período.</p>';
   }catch(e){if(tk!==cc.eqTk)return;const m=el.querySelector('.cc-muted');if(m)m.textContent='Não consegui carregar a equipe: '+e.message;}
 }

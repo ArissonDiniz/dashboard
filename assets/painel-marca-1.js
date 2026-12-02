@@ -547,11 +547,20 @@ async function boot(){
   const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await enterSession();
  }catch(e){authMessage(e.message);}
 }
+function erroDeRede(e){return !e.status||e.status>=500||e.name==='AuthRetryableFetchError'||/fetch|network|timeout|load failed/i.test(e.message||'');}
 async function login(e){
  e.preventDefault();const btn=document.getElementById('login-submit');btn.disabled=true;authMessage('Entrando...');
  try{if(!db)throw Error('Configure o projeto antes de entrar.');
-  const {error}=await db.auth.signInWithPassword({email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value});
-  document.getElementById('login-password').value='';if(error)throw Error('Não foi possível entrar. Confira o e-mail e a senha.');await enterSession();
+  if(navigator.onLine===false)throw Error('Sem internet neste computador. Confira a conexão e tente de novo. Sua senha não foi recusada.');
+  const cred={email:document.getElementById('login-email').value.trim().toLowerCase(),password:document.getElementById('login-password').value};
+  // internet fraca: tenta de novo sozinho antes de desistir (02/12/2026, caso da Carolyne em Sena)
+  let error;for(let t=0;t<3;t++){try{({error}=await db.auth.signInWithPassword(cred));}catch(x){error={status:0,message:String(x?.message||x)};}
+   if(!error||!erroDeRede(error))break;authMessage('Internet lenta, tentando de novo ('+(t+2)+'ª vez)...');await new Promise(r=>setTimeout(r,1500*(t+1)));}
+  if(error){if(erroDeRede(error))throw Error('Não conseguimos falar com o servidor: a internet caiu ou está muito lenta. Sua senha não foi recusada. Tente de novo em alguns segundos.');
+   if(error.status===429||/rate limit|too many/i.test(error.message||''))throw Error('Muitas tentativas de entrada seguidas deste local. Espere 5 minutos e tente de novo.');
+   if(/email not confirmed/i.test(error.message||''))throw Error('Essa conta ainda não foi confirmada. Fale com o administrador.');
+   document.getElementById('login-password').value='';throw Error('E-mail ou senha não conferem. Confira se o Caps Lock está ligado e se o e-mail está certo.');}
+  document.getElementById('login-password').value='';await enterSession();
  }catch(e){authMessage(e.message);}finally{btn.disabled=false;}
 }
 async function enterSession(){
