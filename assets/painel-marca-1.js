@@ -729,7 +729,8 @@ const crm={open:false,dirty:false,edit:null,visible:[],page:0,saving:false,reque
 const $c=id=>document.getElementById('crm-'+id);
 function crmToday(){return new Intl.DateTimeFormat('sv-SE',{timeZone:dashboardSession?.zone||'America/Rio_Branco',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 function crmState(r){return crmStates[r._key]||Core.empty();}
-function crmCancelled(r){return Core.cancelled(r)||crmState(r).status==='Cancelado';}
+// 'Não concluiu o ensino médio' não está apto: sai das listas de trabalho junto com os cancelados (02/12/2026)
+function crmCancelled(r){const st=crmState(r).status;return Core.cancelled(r)||st==='Cancelado'||st==='Não concluiu o ensino médio';}
 function crmMatches(r,type,range,mode){
  if(type==='cancel')return crmCancelled(r);
  if(crmCancelled(r))return false;
