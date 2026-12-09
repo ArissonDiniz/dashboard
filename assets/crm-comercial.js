@@ -221,11 +221,11 @@ function ficha(r){
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
    (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+semResp+'<div id="cc-tels"></div>'+wa+
    '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
-   '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
-   '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
+   '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado, escreva a anotação se quiser e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
    '<div class="cc-opts" role="group" aria-label="Resultado do contato">'+btns+'</div>'+
    '<div id="cc-date-wrap" class="cc-data" hidden><label>Retornar em<input id="cc-date" type="date" min="'+today()+'" value="'+addDays(today(),1)+'"></label></div>'+
+   '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
    '<p id="cc-edit-msg" class="cc-msg" role="status" aria-live="polite"></p></div>'+
    '<h4>Histórico</h4><div id="cc-hist" class="crm-info">Carregando...</div>'+
    '<div class="cc-rodape"><p id="cc-escolha">Escolha como foi o contato</p><button id="cc-save" class="btn" onclick="ccSaveEscolha()" disabled>Salvar e ir para o próximo</button></div>';
