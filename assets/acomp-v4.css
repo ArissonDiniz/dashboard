@@ -20,7 +20,7 @@
 .v4-data{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbd6;border:1px solid #FFDD00}
 .v4-data label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
 .v4-data input{padding:8px 10px;border:1px solid rgba(35,31,32,.3);border-radius:8px;font:inherit;background:#fff}
-.v4-data small{font-size:13px;color:#575756;flex:1 1 240px}
+.v4-data .v4-dica{margin:0;font-size:13px;color:#575756;flex:1 1 240px}
 .v4-efeito{margin:8px 0 0;font-size:13px;color:#00706f;font-weight:600}
 .v4-efeito:empty{display:none}
 .v4-rodape{font-size:13px;color:#575756;margin-right:auto;align-self:center}

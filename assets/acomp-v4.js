@@ -82,7 +82,7 @@ const LISTA={
 botoesRapidos=function(){
   const r=crm.edit,tipo=r?tipoAluno(r):'naoPagou';
   return '<div class="rapido v4-rapido"><span>O que aconteceu neste atendimento?</span><div class="rapido-botoes">'+LISTA[tipo].map(k=>'<button type="button" class="btn btn-gh" data-acao="'+k+'" aria-pressed="false" onclick="preencherRapido(\''+k+'\')">'+ACOES[k].t+'</button>').join('')+'</div>'+
-   '<div id="v4-data" class="v4-data" hidden><label><span id="v4-data-rot"></span><input type="date" id="v4-data-in"></label><small id="v4-data-dica"></small></div>'+
+   '<div id="v4-data" class="v4-data" hidden><label><span id="v4-data-rot"></span><input type="date" id="v4-data-in"></label><p id="v4-data-dica" class="v4-dica"></p></div>'+
    '<p id="v4-efeito" class="v4-efeito" role="status" aria-live="polite"></p></div>';
 };
 function tentativas(){const h=crm.v4hist||[];let n=0;for(const e of h){const s=e.state||{};if(s.outcome==='Sem resposta'||s.welcome==='Tentativa sem resposta')n++;else if(s.outcome&&s.outcome!=='Não informado')break;}return n;}
