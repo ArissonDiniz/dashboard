@@ -108,7 +108,7 @@ whatsappContact=function(r){
     '<label class="cc-msgtxt"><span class="sr-only">Texto da mensagem (pode editar antes de mandar)</span><textarea class="pv-txt" rows="5" maxlength="2000">'+esc(mensagem(r,sug))+'</textarea></label>'+
     '<p class="cc-msgdica">Pode mudar o texto só para este aluno antes de mandar. O modelo não muda.</p>'+
     '<a class="btn whatsapp-contact pv-wa" href="#" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp com esta mensagem</a>'+
-    '<div class="pv-acoes"><a class="btn btn-gh" href="tel:+'+n+'">Ligar</a><button type="button" class="btn btn-gh pv-copiar">Copiar mensagem</button></div></div>';
+    '</div>';
 };
 document.addEventListener('click',async e=>{
   const box=e.target.closest('.pv-msgbox');if(!box||!crm.edit)return;
