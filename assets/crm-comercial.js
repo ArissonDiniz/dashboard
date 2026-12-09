@@ -197,7 +197,7 @@ function ficha(r){
   if(r.reinscrito)avisos.push('Já tinha se inscrito antes. Pergunte o que faltou da outra vez.');
   if(r.lead_key)avisos.push('Veio da lista de leads. O histórico de antes continua aqui.');
   if(!r.mobile)avisos.push('Sem celular válido na planilha.');
-  if(parada(r))avisos.push('Está em <strong>'+esc(r.status)+'</strong> desde '+br(r.last_contact)+' sem registro novo. Se a pessoa não respondeu em 24h, marque <strong>Mandei mensagem, sem resposta</strong>: ela volta para a lista nas próximas tentativas.');
+  const semResp=conversa(r)?'<div class="cc-semresp"><span>'+(parada(r)?'Sem registro novo desde '+br(r.last_contact)+'. ':'')+'A pessoa não respondeu?</span><button type="button" class="btn btn-sm" onclick="ccSemResposta()">Marcar: mandei mensagem, sem resposta</button></div>':'';
   const copia=(v,l)=>v?'<button type="button" class="cc-copy" data-v="'+esc(v)+'" onclick="ccCopy(this.dataset.v,this)" aria-label="Copiar '+l+'">Copiar</button>':'';
   const dados=[
     ['Celular',r.mobile?fone(r.mobile):'Não informado',r.mobile?copia(r.mobile,'celular'):''],
@@ -220,7 +220,7 @@ function ficha(r){
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
    '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
-   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+'<div id="cc-tels"></div>'+wa+
+   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+semResp+'<div id="cc-tels"></div>'+wa+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
@@ -270,6 +270,7 @@ window.ccOpen=async function(i){
   if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;const tl=e.querySelector('.cc-contato a[href^="tel:"]');if(tl)tl.href='tel:+55'+n;}});
 };
 window.ccClose=async function(){if(!(await confirmLeave()))return;ccCloseEditor();};
+window.ccSemResposta=function(){const b=document.querySelector('#cc-editor .cc-opt[data-s="Não atendeu"]');if(!b)return;b.click();b.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('cc-note')?.focus();};
 window.ccOpened=function(i){/* abriu o WhatsApp pela lista: abre a ficha para registrar o resultado */setTimeout(()=>{if(cc.edit!==cc.rows[i])ccOpen(i);},300);};
 window.ccPick=function(b){
   const s=b.dataset.s;
