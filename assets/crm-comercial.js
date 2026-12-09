@@ -214,20 +214,19 @@ function ficha(r){
       vs.map((v,j)=>'<button type="button" data-iv="'+j+'" aria-pressed="'+(j===sug)+'" onclick="ccVersao(this)">'+esc(v.titulo||'Versão '+(j+1))+'</button>').join('')+'</div>'+
       '<label class="cc-msgtxt"><span class="sr-only">Texto da mensagem (pode editar antes de mandar)</span><textarea id="cc-wa-txt" rows="5" maxlength="2000">'+esc(mensagem(r,sug))+'</textarea></label>'+
       '<p class="cc-msgdica">Pode mudar o texto só para esta pessoa antes de mandar. O modelo não muda.</p></div>'+
-    '<a class="btn whatsapp-contact" href="#" onclick="return ccWa(this)" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp com esta mensagem</a>'+
-    '<div class="cc-contato"><a class="btn btn-gh" href="tel:+55'+r.mobile+'">Ligar</a><button type="button" class="btn btn-gh" onclick="ccCopyMsg(this)">Copiar mensagem</button></div>':'';
+    '<a class="btn whatsapp-contact" href="#" onclick="return ccWa(this)" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp com esta mensagem</a>':'';
   const btns=Object.keys(ST).filter(x=>x!=='Matrícula feita').map(s=>'<button type="button" class="cc-opt '+ST[s].cls+'" data-s="'+esc(s)+'" aria-pressed="false" onclick="ccPick(this)">'+esc(ST[s].btn||s)+'</button>').join('');
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
    '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
    (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+semResp+'<div id="cc-tels"></div>'+wa+
+   '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
    '<div class="cc-opts" role="group" aria-label="Resultado do contato">'+btns+'</div>'+
    '<div id="cc-date-wrap" class="cc-data" hidden><label>Retornar em<input id="cc-date" type="date" min="'+today()+'" value="'+addDays(today(),1)+'"></label></div>'+
    '<p id="cc-edit-msg" class="cc-msg" role="status" aria-live="polite"></p></div>'+
-   '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
    '<h4>Histórico</h4><div id="cc-hist" class="crm-info">Carregando...</div>'+
    '<div class="cc-rodape"><p id="cc-escolha">Escolha como foi o contato</p><button id="cc-save" class="btn" onclick="ccSaveEscolha()" disabled>Salvar e ir para o próximo</button></div>';
 }
@@ -267,7 +266,7 @@ window.ccOpen=async function(i){
   if(travado(r)&&!(await caixa(primeiro(cc.locks[r.pkey])+' está atendendo '+primeiro(r.name)+' agora. Se abrir, vocês podem chamar a mesma pessoa.',{titulo:'Em atendimento',ok:'Abrir mesmo assim',cancelar:'Deixar com '+primeiro(cc.locks[r.pkey])})))return;
   if(cc.edit&&cc.edit!==r)trava(cc.edit,false);
   cc.edit=r;trava(r,true);const e=$('editor');e.innerHTML=ficha(r);e.hidden=false;e.scrollTop=0;e.querySelector('h3').setAttribute('tabindex','-1');e.querySelector('h3').focus();hist(r);
-  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;const tl=e.querySelector('.cc-contato a[href^="tel:"]');if(tl)tl.href='tel:+55'+n;}});
+  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;}});
 };
 window.ccClose=async function(){if(!(await confirmLeave()))return;ccCloseEditor();};
 window.ccSemResposta=function(){const b=document.querySelector('#cc-editor .cc-opt[data-s="Não atendeu"]');if(!b)return;b.click();b.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('cc-note')?.focus();};

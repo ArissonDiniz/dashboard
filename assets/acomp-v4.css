@@ -57,3 +57,4 @@
 #crm-editor .ficha-contato a[href^="tel:"]{display:none}
 #crm-editor .pv-acoes a[href^="tel:"]{display:none}
 #crm-editor .pv-acoes{grid-template-columns:1fr}
+#crm-editor .pv-acoes{display:none}
