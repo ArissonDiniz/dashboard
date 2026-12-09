@@ -37,6 +37,7 @@ function msg(t,kind){const m=$('message');m.textContent=t||'';m.className=kind?'
 // ---------- regras de lista ----------
 function due(r){return r.next_contact&&r.next_contact<=today();}
 function agendado(r){return r.next_contact&&r.next_contact>today();}
+function parada(r){return conversa(r)&&!!r.last_contact&&String(r.last_contact).slice(0,10)<today();}
 function closed(r){return CLOSED.includes(r.status);}
 function ativo(r){return !closed(r)&&r.status!=='Aguardando convalidação'&&r.status!=='Matrícula feita'&&!agendado(r);}
 function travado(r){return !!cc.locks?.[r.pkey];}
@@ -148,7 +149,8 @@ function render(){
   $('meudia').innerHTML=DIA.html({rotulo:'Meu dia',n:fila,unidade:fila===1?'pessoa para chamar hoje':'pessoas para chamar hoje',vazio:'Tudo em dia! Ninguém esperando contato agora.',
     pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
-    passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"}))});
+    passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"})),
+    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length;return n?'<p class="cc-parada"><strong>'+n+(n===1?' conversa parada':' conversas paradas')+' há mais de 24h.</strong> Se a pessoa parou de responder, abra e marque "Mandei mensagem, sem resposta" para ela voltar à lista. <button type="button" class="dia-link" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></p>':'';})()});
   const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
   $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
@@ -168,6 +170,8 @@ function tag(r){
   if(!r.status)return '<span class="cc-tag cc-s-new">Sem contato</span>';
   let t=r.status;if(r.status==='Retornar em outra data'&&r.next_contact)t='Retornar em '+br(r.next_contact);
   if(r.status==='Não atendeu')t='Sem resposta ('+r.attempts+'x)';
+  if(conversa(r)&&r.author)t+=' com '+primeiro(r.author);
+  if(parada(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 24h">'+esc(t)+' · parou de responder?</span>';
   return '<span class="cc-tag '+ST[r.status].cls+'">'+esc(t)+'</span>';
 }
 function row(r){
@@ -193,6 +197,7 @@ function ficha(r){
   if(r.reinscrito)avisos.push('Já tinha se inscrito antes. Pergunte o que faltou da outra vez.');
   if(r.lead_key)avisos.push('Veio da lista de leads. O histórico de antes continua aqui.');
   if(!r.mobile)avisos.push('Sem celular válido na planilha.');
+  if(parada(r))avisos.push('Está em <strong>'+esc(r.status)+'</strong> desde '+br(r.last_contact)+' sem registro novo. Se a pessoa não respondeu em 24h, marque <strong>Mandei mensagem, sem resposta</strong>: ela volta para a lista nas próximas tentativas.');
   const copia=(v,l)=>v?'<button type="button" class="cc-copy" data-v="'+esc(v)+'" onclick="ccCopy(this.dataset.v,this)" aria-label="Copiar '+l+'">Copiar</button>':'';
   const dados=[
     ['Celular',r.mobile?fone(r.mobile):'Não informado',r.mobile?copia(r.mobile,'celular'):''],
@@ -215,7 +220,7 @@ function ficha(r){
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
    '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
-   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+wa+
+   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+'<div id="cc-tels"></div>'+wa+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
@@ -262,6 +267,7 @@ window.ccOpen=async function(i){
   if(travado(r)&&!(await caixa(primeiro(cc.locks[r.pkey])+' está atendendo '+primeiro(r.name)+' agora. Se abrir, vocês podem chamar a mesma pessoa.',{titulo:'Em atendimento',ok:'Abrir mesmo assim',cancelar:'Deixar com '+primeiro(cc.locks[r.pkey])})))return;
   if(cc.edit&&cc.edit!==r)trava(cc.edit,false);
   cc.edit=r;trava(r,true);const e=$('editor');e.innerHTML=ficha(r);e.hidden=false;e.scrollTop=0;e.querySelector('h3').setAttribute('tabindex','-1');e.querySelector('h3').focus();hist(r);
+  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;const tl=e.querySelector('.cc-contato a[href^="tel:"]');if(tl)tl.href='tel:+55'+n;}});
 };
 window.ccClose=async function(){if(!(await confirmLeave()))return;ccCloseEditor();};
 window.ccOpened=function(i){/* abriu o WhatsApp pela lista: abre a ficha para registrar o resultado */setTimeout(()=>{if(cc.edit!==cc.rows[i])ccOpen(i);},300);};
@@ -299,7 +305,7 @@ window.ccSave=async function(s){
 window.ccSaveEscolha=function(){const b=document.querySelector('.cc-opt[aria-pressed=true]');if(b)ccSave(b.dataset.s);};
 function textoFicha(){const t=document.getElementById('cc-wa-txt');return t?t.value.trim():cc.edit?mensagem(cc.edit):'';}
 window.ccCopyMsg=function(b){if(cc.edit)ccCopy(textoFicha(),b);};
-window.ccWa=function(a){const r=cc.edit;if(!r?.mobile)return false;a.href='https://wa.me/55'+r.mobile+'?text='+encodeURIComponent(textoFicha());return true;};
+window.ccWa=function(a){const r=cc.edit;if(!r?.mobile)return false;a.href='https://wa.me/55'+(r._mob||r.mobile)+'?text='+encodeURIComponent(textoFicha());return true;};
 window.ccVersao=async function(b){
   const t=$('wa-txt'),r=cc.edit;if(!t||!r)return;
   const atual=document.querySelector('.cc-versoes [aria-pressed=true]'),orig=atual?mensagem(r,+atual.dataset.iv):'';

@@ -47,7 +47,7 @@ function matriculas(v){
 function inscritos(v){
   const cab=v[0].map(x=>String(x).trim()),ix=k=>cab.indexOf(k),g=(c,k)=>{const j=ix(k);return j<0?'':String(c[j]??'').trim();};
   const falta=['CODIGO_DA_INSCRICAO','NOME','CODIGO_DO_POLO','MATRICULOU'].filter(k=>ix(k)<0);if(falta.length)throw Error('A planilha de inscritos veio sem as colunas: '+falta.join(', '));
-  return v.slice(1).map(c=>({inscription_id:g(c,'CODIGO_DA_INSCRICAO'),name:g(c,'NOME'),cpf:g(c,'CPF'),mobile:g(c,'CELULAR')||g(c,'TELEFONE'),polo_id:g(c,'CODIGO_DO_POLO'),
+  return v.slice(1).map(c=>({inscription_id:g(c,'CODIGO_DA_INSCRICAO'),name:g(c,'NOME'),cpf:g(c,'CPF'),mobile:g(c,'CELULAR')||g(c,'TELEFONE'),phone:g(c,'TELEFONE'),polo_id:g(c,'CODIGO_DO_POLO'),
     course_name:g(c,'NOME_DO_CURSO'),offer:g(c,'ENTRADA_QUE_ALUNO_SELECIONOU')||g(c,'PROCESSO_SELETIVO'),created_at:dataHora(g(c,'DATA_DA_INSCRICAO')),
     reinscrito:g(c,'INSCRITO')?g(c,'INSCRITO').toLowerCase().startsWith('reinscrito'):null,accepts_whats:g(c,'ACEITA_WHATS')?g(c,'ACEITA_WHATS')==='S':null,
     matriculated:g(c,'MATRICULOU')==='S'||!!g(c,'DATA_MATRICULA'),cancelled:!!g(c,'DATA_CANCELAMENTO')}));

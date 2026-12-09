@@ -1,0 +1,31 @@
+/* Acompanhamento v4 e telefones (09/12/2026) */
+.tel-box{border:1px solid rgba(35,31,32,.14);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fff}
+.tel-topo{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}
+.tel-topo strong{font-size:15px;color:#231F20}
+.tel-topo span{font-size:13px;color:#575756}
+.tel-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tel-lista li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#f6f6f5;border:1px solid transparent}
+.tel-lista li.tel-ativo{border-color:#00A6A6;background:#fff}
+.tel-lista li>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.tel-lista strong{font-size:16px;letter-spacing:.2px;color:#231F20}
+.tel-lista small{display:block;width:100%;font-size:12px;color:#575756}
+.tel-principal{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;background:#FFDD00;color:#231F20;border-radius:999px;padding:1px 8px}
+.tel-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.tel-novo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}
+.tel-novo label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#575756;flex:1 1 220px}
+.tel-novo input{padding:8px 10px;border:1px solid rgba(35,31,32,.25);border-radius:8px;font:inherit}
+.tel-msg{font-size:13px;color:#575756;margin:6px 0 0}
+.v4-rapido>span{font-weight:700;font-size:15px}
+.v4-rapido .rapido-botoes button[aria-pressed=true]{background:#231F20;color:#fff;border-color:#231F20}
+.v4-data{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbd6;border:1px solid #FFDD00}
+.v4-data label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.v4-data input{padding:8px 10px;border:1px solid rgba(35,31,32,.3);border-radius:8px;font:inherit;background:#fff}
+.v4-data small{font-size:13px;color:#575756;flex:1 1 240px}
+.v4-efeito{margin:8px 0 0;font-size:13px;color:#00706f;font-weight:600}
+.v4-efeito:empty{display:none}
+.v4-rodape{font-size:13px;color:#575756;margin-right:auto;align-self:center}
+.v4-rodape:empty{display:none}
+.v4-aviso{margin:8px 0;padding:10px 12px;border-radius:10px;background:#e6f6f6;border-left:4px solid #00A6A6;font-weight:600;color:#231F20}
+.cc-parada{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fffbd6;color:#231F20;font-size:14px}
+.cc-parada .dia-link{margin-left:6px}
+@media (max-width:640px){.tel-lista li{flex-direction:column;align-items:flex-start}}
