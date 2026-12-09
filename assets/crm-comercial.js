@@ -150,7 +150,7 @@ function render(){
     pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
     passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"})),
-    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length;return n?'<p class="cc-parada"><strong>'+n+(n===1?' conversa parada':' conversas paradas')+' há mais de 24h.</strong> Se a pessoa parou de responder, abra e marque "Mandei mensagem, sem resposta" para ela voltar à lista. <button type="button" class="dia-link" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></p>':'';})()});
+    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length;return n?'<div class="cc-parada"><span class="cc-parada-n">'+n+'</span><p><strong>'+(n===1?'conversa parada':'conversas paradas')+' há mais de 24h</strong><span>Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta" para ela voltar à lista.</span></p><button type="button" class="cc-parada-btn" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></div>':'';})()});
   const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
   $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
