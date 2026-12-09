@@ -59,7 +59,7 @@ situacaoCelula=function(r,s,t){
 // ---------- botões rápidos ----------
 const ACOES={
   semResposta:{t:'Mandei mensagem, sem resposta'},
-  aguardando:{t:'Entrei em contato, aguardando resposta'},
+  aguardando:{t:'Falei, aguardando resposta'},
   vaiPagar:{t:'Prometeu pagar',data:['promised','Data que o aluno prometeu pagar']},
   agendouRecepcao:{t:'Agendei a recepção no polo',data:['rec','Dia da recepção no polo']},
   recepcaoFeita:{t:'Veio ao polo (recepção feita)'},
@@ -67,7 +67,7 @@ const ACOES={
   retornar:{t:'Retornar em outra data',data:['next','Retornar em']},
   convalidacao:{t:'Aguardando convalidação'},
   bolsa:{t:'ProUni ou bolsa 100%'},
-  querCancelar:{t:'Solicitou cancelamento (protocolo aberto)',data:['next','Data prevista do deferimento']},
+  querCancelar:{t:'Pediu cancelamento (protocolo aberto)',data:['next','Data prevista do deferimento']},
   voltar:{t:'Desistiu de cancelar / quer voltar'},
   confirmouCancel:{t:'Cancelamento deferido'},
   ensinoMedio:{t:'Não concluiu o ensino médio'},
@@ -147,7 +147,6 @@ function efeito(){
     numeroInexistente:'Sai da recepção pendente. Confira os outros telefones acima antes de desistir.'
   }[k]||'';
   el.textContent=txt?'Ao salvar: '+txt:'';
-  const bar=document.querySelector('.ficha-salvar-fixo');if(bar){let p=bar.querySelector('.v4-rodape');if(!p){p=document.createElement('span');p.className='v4-rodape';bar.prepend(p);}p.textContent=txt;}
 }
 
 // ---------- ficha: só o rápido à vista, telefones, observação nova a cada atendimento ----------
