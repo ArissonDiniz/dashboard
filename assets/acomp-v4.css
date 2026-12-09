@@ -46,3 +46,14 @@
 .cc-parada-btn:hover{background:#fff}
 .cc-parada-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:640px){.cc-parada{flex-wrap:wrap}.cc-parada-btn{width:100%}}
+/* Revisão visual 09/12/2026 */
+.dia-passo:disabled{opacity:1;color:rgba(255,255,255,.72);border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.dia-passo:disabled .dia-pd{color:rgba(255,255,255,.6)}
+#crm-editor .ficha-situacao{background:#fff;border:1px solid rgba(35,31,32,.15);border-left-width:1px;color:#231F20;display:flex;align-items:center;gap:8px}
+#crm-editor .ficha-situacao::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#c0392b}
+#crm-editor .ficha-situacao.ficha-pago::before,#crm-editor .ficha-situacao.ficha-bolsa::before{background:#00A6A6}
+#crm-editor .ficha-situacao.ficha-cancelado::before{background:#575756}
+#crm-editor .jornada-dica{background:none;border:0;padding:4px 2px 0;color:#231F20}
+#crm-editor .ficha-contato a[href^="tel:"]{display:none}
+#crm-editor .pv-acoes a[href^="tel:"]{display:none}
+#crm-editor .pv-acoes{grid-template-columns:1fr}
