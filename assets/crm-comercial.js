@@ -440,3 +440,6 @@ window.ccFG=function(){try{
 }catch{}};
 window.ccAutores=()=>cc.rows.map(r=>r.author).filter(Boolean);
 })();
+
+// 09/12/2026: escolheu o resultado, desce para a anotação (ou para a data, se precisar)
+(function(){const o=window.ccPick;if(!o)return;window.ccPick=function(b){const r=o.apply(this,arguments);setTimeout(()=>{const w=document.getElementById('cc-date-wrap'),d=document.getElementById('cc-date'),n=document.getElementById('cc-note');const alvo=w&&!w.hidden&&d?d:n;if(!alvo)return;alvo.scrollIntoView({behavior:'smooth',block:'center'});alvo.focus({preventScroll:true});if(alvo===n){n.classList.add('v4-pisca');setTimeout(()=>n.classList.remove('v4-pisca'),1200);}else if(!d.dataset.v4){d.dataset.v4=1;d.addEventListener('change',()=>{n?.scrollIntoView({behavior:'smooth',block:'center'});n?.focus({preventScroll:true});});}},50);return r;};})();

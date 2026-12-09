@@ -58,3 +58,4 @@
 #crm-editor .pv-acoes a[href^="tel:"]{display:none}
 #crm-editor .pv-acoes{grid-template-columns:1fr}
 #crm-editor .pv-acoes{display:none}
+#crm-notes.v4-pisca,#cc-note.v4-pisca{box-shadow:0 0 0 3px #FFDD00;transition:box-shadow .3s}

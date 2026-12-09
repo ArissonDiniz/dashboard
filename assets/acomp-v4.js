@@ -115,11 +115,11 @@ preencherRapido=function(k){
     box.hidden=false;document.getElementById('v4-data-rot').textContent=a.data[1];inp.min=k==='retornar'||k==='agendouRecepcao'?Core.plus(t,k==='retornar'?1:0):t;
     inp.value=a.data[0]==='promised'?(st.promised&&st.promised>=t?st.promised:''):a.data[0]==='rec'?(st.reception&&st.reception>=t?st.reception:''):'';
     document.getElementById('v4-data-dica').textContent=k==='agendouRecepcao'?'O sistema lembra você de chamar o aluno na véspera e, no dia, de confirmar se ele veio.':k==='querCancelar'?'O aluno sai das listas e vai para Cancelados. No dia previsto aparece como "conferir deferimento".':'';
-    inp.onchange=inp.oninput=aplicarData;aplicarData();setTimeout(()=>inp.focus(),0);
-  }else{box.hidden=true;inp.value='';}
+    inp.oninput=aplicarData;inp.onchange=()=>{aplicarData();if(inp.value)irObs();};aplicarData();setTimeout(()=>{inp.scrollIntoView({behavior:'smooth',block:'center'});inp.focus({preventScroll:true});},0);
+  }else{box.hidden=true;inp.value='';setTimeout(irObs,0);}
   efeito();
-  $c('notes')?.focus();
 };
+function irObs(){const n=$c('notes');if(!n)return;n.scrollIntoView({behavior:'smooth',block:'center'});n.focus({preventScroll:true});n.classList.add('v4-pisca');setTimeout(()=>n.classList.remove('v4-pisca'),1200);}
 function aplicarData(){
   const k=crm.v4acao,a=ACOES[k],v=document.getElementById('v4-data-in').value,t=hoje();if(!a||!a.data)return;
   const set=(id,x)=>{const e=$c(id);if(e)e.value=x;};
