@@ -1,20 +1,27 @@
 /* Acompanhamento v4 e telefones (09/12/2026) */
-.tel-box{border:1px solid rgba(35,31,32,.14);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fff}
-.tel-topo{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}
-.tel-topo strong{font-size:15px;color:#231F20}
+.tel-box{border:1px solid rgba(35,31,32,.12);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.tel-topo{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:6px}
+.tel-topo strong{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#575756}
 .tel-topo span{font-size:13px;color:#575756}
-.tel-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.tel-lista li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#f6f6f5;border:1px solid transparent}
-.tel-lista li.tel-ativo{border-color:#00A6A6;background:#fff}
-.tel-lista li>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
-.tel-lista strong{font-size:16px;letter-spacing:.2px;color:#231F20}
-.tel-lista small{display:block;width:100%;font-size:12px;color:#575756}
+.tel-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.tel-lista li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:8px;border:1px solid transparent}
+.tel-lista li.tel-ativo{border-color:#00A6A6;background:#f0fafa}
+.tel-num{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.tel-num strong{font-size:16px;color:#231F20}
+.tel-num small{font-size:12px;color:#575756}
 .tel-principal{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;background:#FFDD00;color:#231F20;border-radius:999px;padding:1px 8px}
-.tel-acoes{display:flex;gap:6px;flex-wrap:wrap}
-.tel-novo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}
+.tel-acoes{display:flex;align-items:center;gap:6px}
+.tel-usando{font-size:13px;font-weight:700;color:#00706f}
+.tel-btn{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(35,31,32,.3);background:#fff;color:#231F20;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.tel-btn:hover{border-color:#231F20}
+.tel-btn-forte{background:#231F20;color:#fff;border-color:#231F20}
+.tel-mais{margin-top:4px;padding:4px 8px;border:0;background:none;color:#00706f;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tel-mais:hover{text-decoration:underline}
+.tel-novo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}
 .tel-novo label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#575756;flex:1 1 220px}
-.tel-novo input{padding:8px 10px;border:1px solid rgba(35,31,32,.25);border-radius:8px;font:inherit}
-.tel-msg{font-size:13px;color:#575756;margin:6px 0 0}
+.tel-novo input{min-height:36px;padding:0 10px;border:1px solid rgba(35,31,32,.25);border-radius:8px;font:inherit}
+.tel-msg{font-size:13px;color:#575756;margin:4px 0 0}
+.tel-msg:empty{display:none}
 .v4-rapido>span{font-weight:700;font-size:15px}
 .v4-rapido .rapido-botoes button[aria-pressed=true]{background:#231F20;color:#fff;border-color:#231F20}
 .v4-data{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbd6;border:1px solid #FFDD00}
