@@ -217,3 +217,13 @@ historyHTML=function(history){
 const _prev=lastNotePreview;
 lastNotePreview=function(history){return _prev(history).replace(/(<p>)\[([^\]]*)\]\s*/,'$1<strong>$2.</strong> ');};
 })();
+
+// "Ver alunos" de Matrículas geradas mostra todas, inclusive canceladas (antes escondia os cancelados e dava número menor)
+(function(){
+  const _m=crmMatches;
+  crmMatches=function(r,type,range,mode){if(type==='geral')return Core.metric(r,'total',range,mode);return _m(r,type,range,mode);};
+  const _d=detailStudents;
+  detailStudents=function(type,index){_d(type==='total'?'total':type,index);if(type==='total'){$c('payment').value='geral';filterCRM();}};
+  const _dr=drawCRM;
+  drawCRM=function(...a){const r=_dr.apply(this,a);if($c('payment').value==='geral'){const c=$c('context');if(c)c.textContent='Todas as matrículas geradas no período, inclusive canceladas';}return r;};
+})();
