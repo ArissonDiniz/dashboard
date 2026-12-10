@@ -111,7 +111,7 @@ async function load(silent){
   if(!silent)msg('Carregando...');
   try{
     cc.campaign=document.getElementById('f-campaign')?.value||APP_CONFIG.campaign;
-    const [{data,error},sum,lk]=await Promise.all([db.rpc('crm_list',{p_campaign:cc.campaign}),db.rpc('crm_summary',{p_campaign:cc.campaign}),db.rpc('crm_locks_of',{p_campaign:cc.campaign}),CCMSG.carregar()]);
+    const [{data,error},sum,lk]=await Promise.all([db.rpc('crm_list',{p_campaign:cc.campaign}),db.rpc('crm_summary',{p_campaign:cc.campaign}),db.rpc('crm_locks_of',{p_campaign:cc.campaign}),CCMSG.carregar(),carregaOrigens(cc.campaign)]);
     if(error)throw error;
     cc.sum=sum.data||null;cc.locks=lk.data||{};
     novidades(data||[]);
@@ -137,7 +137,7 @@ function novidades(lista){
   if(!novos.length)return;
   const ins=novos.filter(r=>r.kind==='inscrito'),lea=novos.filter(r=>r.kind==='lead');
   const abrir=r=>()=>{openCC();const go=()=>{const j=cc.rows.findIndex(x=>x.pkey===r.pkey);if(j>=0)ccOpen(j);};cc.loading?setTimeout(go,1500):go();};
-  if(novos.length<=2)novos.forEach(r=>aviso((r.kind==='inscrito'?'Novo inscrito: ':'Novo lead: ')+primeiro(r.name),[curso(r.course),poloNome(r.polo_id)].filter(Boolean).join(' · '),{tipo:'novo',tempo:15000,acao:{label:'Chamar agora',fn:abrir(r)}}));
+  if(novos.length<=2)novos.forEach(r=>aviso((r.kind==='inscrito'?'Novo inscrito: ':'Novo lead: ')+primeiro(r.name),[origemDe(r)?.curta,curso(r.course),poloNome(r.polo_id)].filter(Boolean).join(' · '),{tipo:'novo',tempo:15000,acao:{label:'Chamar agora',fn:abrir(r)}}));
   else aviso('Chegaram '+novos.length+' pessoas novas',(ins.length?ins.length+' inscritos':'')+(ins.length&&lea.length?' e ':'')+(lea.length?lea.length+' leads':'')+' para chamar.',{tipo:'novo',tempo:15000,acao:{label:'Ver os novos',fn:()=>{openCC();cc.view='quente';render();}}});
 }
 
@@ -185,7 +185,7 @@ function tag(r){
 }
 function row(r){
   const i=cc.rows.indexOf(r),d=dias(r.created),cs=curso(r.course);
-  const sub=r.kind==='inscrito'?(r.offer||'Inscrito'):(r.origin||'Lead');
+  const og=origemDe(r),sub=og?og.curta:(r.kind==='inscrito'?(r.offer||'Inscrito'):(r.origin||'Lead'));
   const wa=r.mobile?'<a class="btn btn-sm cc-wa" href="'+waLink(r)+'" target="_blank" rel="noopener noreferrer" onclick="ccOpened('+i+')" aria-label="Chamar '+esc(primeiro(r.name))+' no WhatsApp">WhatsApp</a>':'';
   return '<tr'+(quente(r)?' class="cc-hot"':'')+' onclick="if(!event.target.closest(\'a,button\'))ccOpen('+i+')"><td><strong>'+esc(nomeOk(r.name))+'</strong><span class="cc-sub">'+(r.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(sub)+'</span></td>'+
    '<td>'+(cs?esc(cs):'<span class="cc-muted">Curso não informado</span>')+'<span class="cc-sub">'+esc(poloNome(r.polo_id))+'</span></td>'+
@@ -194,6 +194,16 @@ function row(r){
    '<td class="cc-acoes">'+wa+'<button class="btn btn-gh btn-sm" onclick="ccOpen('+i+')">Abrir ficha</button></td></tr>';
 }
 
+// ---------- origem: página do anúncio ou promotor de rua (função crm_origens) ----------
+cc.origens=cc.origens||{};
+async function carregaOrigens(camp){try{const {data}=await db.rpc('crm_origens',{p_campaign:camp});cc.origens=data||{};}catch{}}
+function origemDe(r){
+  const o=cc.origens[r.pkey]||(r.lead_key&&cc.origens[r.lead_key]);if(!o||o.source==='portal')return null;
+  const hora=o.chegou_em?' em '+br(o.chegou_em):'';
+  if(o.source==='promotor'){const p=o.promotor||'promotor';return {curta:'Ação de rua · '+p,longa:'Ação de rua'+(o.acao?' \u201c'+o.acao+'\u201d':'')+' · promotor '+p+hora};}
+  const partes=[o.campanha&&'campanha '+o.campanha,o.conjunto&&'conjunto '+o.conjunto,o.anuncio&&'anúncio '+o.anuncio,o.posicao&&String(o.posicao).replace(/_/g,' ')].filter(Boolean);
+  return {curta:'Anúncio'+(o.anuncio?' · '+o.anuncio:''),longa:'Página do anúncio'+(partes.length?' · '+partes.join(' · '):' (sem etiqueta do anúncio)')+hora};
+}
 // ---------- ficha ----------
 function passo(r){
   if(r.status==='Aguardando convalidação')return ['Aguardando convalidação','Quando a análise sair, gere o contrato pelo código de inscrição.','conv'];
@@ -214,7 +224,7 @@ function ficha(r){
     r.cpf?['CPF',cpfFmt(r.cpf),copia(r.cpf,'CPF')]:null,
     ['Curso',cs||'Não informado',''],
     r.offer?['Forma de ingresso',r.offer,'']:null,
-    !r.offer&&r.origin?['Origem',r.origin,'']:null,
+    origemDe(r)?['Veio de',origemDe(r).longa,'']:(!r.offer&&r.origin?['Origem',r.origin,'']:null),
     ['Polo',poloNome(r.polo_id),''],
     r.created?[r.kind==='inscrito'?'Inscrição em':'Cadastro em',br(r.created)+' ('+(dias(r.created)===0?'hoje':dias(r.created)===1?'ontem':'há '+dias(r.created)+' dias')+')','']:null
   ].filter(Boolean);
@@ -330,15 +340,15 @@ window.ccCopy=async function(v,b){
 };
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dialog')?.open){e.preventDefault();if(cc.edit)ccClose();else closeCC();}});
-// atualização automática a cada 2 minutos quando ninguém está editando
+// atualização automática a cada minuto quando ninguém está editando
 setInterval(()=>{
   if(document.hidden||cc.saving||typeof currentProfile==='undefined'||!currentProfile||document.getElementById('app-shell')?.hidden)return;
   if($('dialog')?.open&&!cc.edit)load(true);else silencioso();
-},120000);
+},60000);
 // com o CRM fechado ou com uma ficha aberta: só confere se chegou gente nova, sem mexer na tela
 async function silencioso(){
   try{const camp=document.getElementById('f-campaign')?.value||APP_CONFIG.campaign;cc.campaign=cc.campaign||camp;
-    const {data,error}=await db.rpc('crm_list',{p_campaign:camp});if(error)return;novidades(data||[]);
+    const [{data,error}]=await Promise.all([db.rpc('crm_list',{p_campaign:camp}),carregaOrigens(camp)]);if(error)return;novidades(data||[]);
     const antes=cc.rows;cc.rows=data||[];try{const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');}catch{}
     if($('dialog')?.open)cc.rows=antes;}catch{}
 }
