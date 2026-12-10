@@ -342,6 +342,8 @@ async function silencioso(){
     const antes=cc.rows;cc.rows=data||[];try{const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');}catch{}
     if($('dialog')?.open)cc.rows=antes;}catch{}
 }
+// o painel chama isto quando recarrega os dados (envio de planilha ou dados novos)
+window.crmRecarregar=()=>{if(cc.saving)return;if($('dialog')?.open&&!cc.edit)load(true);else silencioso();};
 // número do CRM no menu assim que o painel abre (tenta até o login terminar)
 (function primeiro(n){if(typeof currentProfile!=='undefined'&&currentProfile&&typeof db!=='undefined'){silencioso();return;}if(n<600)setTimeout(()=>primeiro(n+1),300);})(0);
 

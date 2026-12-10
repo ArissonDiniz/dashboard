@@ -37,6 +37,14 @@ function msg(t,kind){const m=$('message');m.textContent=t||'';m.className=kind?'
 // ---------- regras de lista ----------
 function due(r){return r.next_contact&&r.next_contact<=today();}
 function agendado(r){return r.next_contact&&r.next_contact>today();}
+function parada(r){return conversa(r)&&!!r.last_contact&&String(r.last_contact).slice(0,10)<today();}
+function presa(r){const d=dias(r.last_contact);return conversa(r)&&d!==null&&d>2;}
+function avisaPresas(){
+  const l=cc.rows.filter(r=>inView(r,'conversa')&&presa(r));if(!l.length)return;
+  const k='crm-presas-'+today()+'-'+(currentProfile?.name||'');if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+  const adm=currentProfile?.role==='admin';
+  caixa((l.length===1?'1 pessoa está':l.length+' pessoas estão')+' em Conversando há mais de 2 dias sem nenhum registro novo'+(adm?' (contando a equipe toda)':'')+'. Se ela parou de responder, abra a ficha e marque "Mandei mensagem, sem resposta". Assim ela volta para a lista no dia certo e não fica presa.',{titulo:'Contatos presos em Conversando',ok:'Ver conversas',cancelar:'Depois'}).then(v=>{if(v)ccView('conversa');});
+}
 function closed(r){return CLOSED.includes(r.status);}
 function ativo(r){return !closed(r)&&r.status!=='Aguardando convalidação'&&r.status!=='Matrícula feita'&&!agendado(r);}
 function travado(r){return !!cc.locks?.[r.pkey];}
@@ -148,13 +156,15 @@ function render(){
   $('meudia').innerHTML=DIA.html({rotulo:'Meu dia',n:fila,unidade:fila===1?'pessoa para chamar hoje':'pessoas para chamar hoje',vazio:'Tudo em dia! Ninguém esperando contato agora.',
     pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
-    passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"}))});
+    passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"})),
+    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length,np=cc.rows.filter(r=>inView(r,'conversa')&&presa(r)).length;return n?'<div class="cc-parada"><span class="cc-parada-n">'+n+'</span><p><strong>'+(n===1?'conversa parada':'conversas paradas')+' há mais de 24h'+(np?', '+np+' presa'+(np===1?'':'s')+' há mais de 2 dias':'')+'</strong><span>Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta" para ela voltar à lista.</span></p><button type="button" class="cc-parada-btn" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></div>':'';})()});
   const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
   $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
   $('rows').innerHTML=slice.length?slice.map(row).join(''):'<tr><td colspan="5" class="cc-vazio">'+(cc.rows.length?'Ninguém nesta lista com esses filtros.':'Nenhum lead ou inscrito ainda. Baixe as planilhas de leads e inscritos no Portal Comercial: o vigia envia sozinho.')+'</td></tr>';
   $('page').textContent='Página '+(cc.page+1)+' de '+pages;
   $('prev').disabled=cc.page===0;$('next').disabled=cc.page>=pages-1;
+  if(cc.rows.length&&location.hash==='#crm')setTimeout(avisaPresas,600);
 }
 function placar(){
   const s=cc.sum;if(!s)return '';
@@ -168,6 +178,9 @@ function tag(r){
   if(!r.status)return '<span class="cc-tag cc-s-new">Sem contato</span>';
   let t=r.status;if(r.status==='Retornar em outra data'&&r.next_contact)t='Retornar em '+br(r.next_contact);
   if(r.status==='Não atendeu')t='Sem resposta ('+r.attempts+'x)';
+  if(conversa(r)&&r.author)t+=' com '+primeiro(r.author);
+  if(presa(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 2 dias">'+esc(t)+' · presa há '+dias(r.last_contact)+' dias</span>';
+  if(parada(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 24h">'+esc(t)+' · parou de responder?</span>';
   return '<span class="cc-tag '+ST[r.status].cls+'">'+esc(t)+'</span>';
 }
 function row(r){
@@ -193,6 +206,7 @@ function ficha(r){
   if(r.reinscrito)avisos.push('Já tinha se inscrito antes. Pergunte o que faltou da outra vez.');
   if(r.lead_key)avisos.push('Veio da lista de leads. O histórico de antes continua aqui.');
   if(!r.mobile)avisos.push('Sem celular válido na planilha.');
+  const semResp=conversa(r)?'<div class="cc-semresp"><span>'+(parada(r)?'Sem registro novo desde '+br(r.last_contact)+'. ':'')+'A pessoa não respondeu?</span><button type="button" class="btn btn-sm" onclick="ccSemResposta()">Marcar: mandei mensagem, sem resposta</button></div>':'';
   const copia=(v,l)=>v?'<button type="button" class="cc-copy" data-v="'+esc(v)+'" onclick="ccCopy(this.dataset.v,this)" aria-label="Copiar '+l+'">Copiar</button>':'';
   const dados=[
     ['Celular',r.mobile?fone(r.mobile):'Não informado',r.mobile?copia(r.mobile,'celular'):''],
@@ -209,20 +223,19 @@ function ficha(r){
       vs.map((v,j)=>'<button type="button" data-iv="'+j+'" aria-pressed="'+(j===sug)+'" onclick="ccVersao(this)">'+esc(v.titulo||'Versão '+(j+1))+'</button>').join('')+'</div>'+
       '<label class="cc-msgtxt"><span class="sr-only">Texto da mensagem (pode editar antes de mandar)</span><textarea id="cc-wa-txt" rows="5" maxlength="2000">'+esc(mensagem(r,sug))+'</textarea></label>'+
       '<p class="cc-msgdica">Pode mudar o texto só para esta pessoa antes de mandar. O modelo não muda.</p></div>'+
-    '<a class="btn whatsapp-contact" href="#" onclick="return ccWa(this)" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp com esta mensagem</a>'+
-    '<div class="cc-contato"><a class="btn btn-gh" href="tel:+55'+r.mobile+'">Ligar</a><button type="button" class="btn btn-gh" onclick="ccCopyMsg(this)">Copiar mensagem</button></div>':'';
+    '<a class="btn whatsapp-contact" href="#" onclick="return ccWa(this)" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp com esta mensagem</a>':'';
   const btns=Object.keys(ST).filter(x=>x!=='Matrícula feita').map(s=>'<button type="button" class="cc-opt '+ST[s].cls+'" data-s="'+esc(s)+'" aria-pressed="false" onclick="ccPick(this)">'+esc(ST[s].btn||s)+'</button>').join('');
   return '<button class="btn btn-gh btn-sm drawer-close" onclick="ccClose()">Fechar ficha</button>'+
    '<h3>'+esc(nomeOk(r.name))+'</h3><p class="cc-kind">'+(r.kind==='inscrito'?'Inscrito':'Lead')+(r.status?' · '+tag(r):'')+'</p>'+
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
-   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+wa+
-   '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado e clique em <strong>Salvar</strong> no rodapé.</p>'+
-   '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
+   (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+semResp+'<div id="cc-tels"></div>'+wa+
+   '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
+   '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado, escreva a anotação se quiser e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
    '<div class="cc-opts" role="group" aria-label="Resultado do contato">'+btns+'</div>'+
    '<div id="cc-date-wrap" class="cc-data" hidden><label>Retornar em<input id="cc-date" type="date" min="'+today()+'" value="'+addDays(today(),1)+'"></label></div>'+
+   '<label class="cc-nota">Anotação (opcional)<textarea id="cc-note" rows="2" maxlength="1000" placeholder="Ex.: pediu para ligar depois das 18h"></textarea></label>'+
    '<p id="cc-edit-msg" class="cc-msg" role="status" aria-live="polite"></p></div>'+
-   '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
    '<h4>Histórico</h4><div id="cc-hist" class="crm-info">Carregando...</div>'+
    '<div class="cc-rodape"><p id="cc-escolha">Escolha como foi o contato</p><button id="cc-save" class="btn" onclick="ccSaveEscolha()" disabled>Salvar e ir para o próximo</button></div>';
 }
@@ -262,8 +275,10 @@ window.ccOpen=async function(i){
   if(travado(r)&&!(await caixa(primeiro(cc.locks[r.pkey])+' está atendendo '+primeiro(r.name)+' agora. Se abrir, vocês podem chamar a mesma pessoa.',{titulo:'Em atendimento',ok:'Abrir mesmo assim',cancelar:'Deixar com '+primeiro(cc.locks[r.pkey])})))return;
   if(cc.edit&&cc.edit!==r)trava(cc.edit,false);
   cc.edit=r;trava(r,true);const e=$('editor');e.innerHTML=ficha(r);e.hidden=false;e.scrollTop=0;e.querySelector('h3').setAttribute('tabindex','-1');e.querySelector('h3').focus();hist(r);
+  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;}});
 };
 window.ccClose=async function(){if(!(await confirmLeave()))return;ccCloseEditor();};
+window.ccSemResposta=function(){const b=document.querySelector('#cc-editor .cc-opt[data-s="Não atendeu"]');if(!b)return;b.click();b.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('cc-note')?.focus();};
 window.ccOpened=function(i){/* abriu o WhatsApp pela lista: abre a ficha para registrar o resultado */setTimeout(()=>{if(cc.edit!==cc.rows[i])ccOpen(i);},300);};
 window.ccPick=function(b){
   const s=b.dataset.s;
@@ -299,7 +314,7 @@ window.ccSave=async function(s){
 window.ccSaveEscolha=function(){const b=document.querySelector('.cc-opt[aria-pressed=true]');if(b)ccSave(b.dataset.s);};
 function textoFicha(){const t=document.getElementById('cc-wa-txt');return t?t.value.trim():cc.edit?mensagem(cc.edit):'';}
 window.ccCopyMsg=function(b){if(cc.edit)ccCopy(textoFicha(),b);};
-window.ccWa=function(a){const r=cc.edit;if(!r?.mobile)return false;a.href='https://wa.me/55'+r.mobile+'?text='+encodeURIComponent(textoFicha());return true;};
+window.ccWa=function(a){const r=cc.edit;if(!r?.mobile)return false;a.href='https://wa.me/55'+(r._mob||r.mobile)+'?text='+encodeURIComponent(textoFicha());return true;};
 window.ccVersao=async function(b){
   const t=$('wa-txt'),r=cc.edit;if(!t||!r)return;
   const atual=document.querySelector('.cc-versoes [aria-pressed=true]'),orig=atual?mensagem(r,+atual.dataset.iv):'';
@@ -327,6 +342,8 @@ async function silencioso(){
     const antes=cc.rows;cc.rows=data||[];try{const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');}catch{}
     if($('dialog')?.open)cc.rows=antes;}catch{}
 }
+// o painel chama isto quando recarrega os dados (envio de planilha ou dados novos)
+window.crmRecarregar=()=>{if(cc.saving)return;if($('dialog')?.open&&!cc.edit)load(true);else silencioso();};
 // número do CRM no menu assim que o painel abre (tenta até o login terminar)
 (function primeiro(n){if(typeof currentProfile!=='undefined'&&currentProfile&&typeof db!=='undefined'){silencioso();return;}if(n<600)setTimeout(()=>primeiro(n+1),300);})(0);
 
@@ -434,3 +451,6 @@ window.ccFG=function(){try{
 }catch{}};
 window.ccAutores=()=>cc.rows.map(r=>r.author).filter(Boolean);
 })();
+
+// 09/12/2026: escolheu o resultado, desce para a anotação (ou para a data, se precisar)
+(function(){const o=window.ccPick;if(!o)return;window.ccPick=function(b){const r=o.apply(this,arguments);setTimeout(()=>{const w=document.getElementById('cc-date-wrap'),d=document.getElementById('cc-date'),n=document.getElementById('cc-note');const alvo=w&&!w.hidden&&d?d:n;if(!alvo)return;alvo.scrollIntoView({behavior:'smooth',block:'center'});alvo.focus({preventScroll:true});if(alvo===n){n.classList.add('v4-pisca');setTimeout(()=>n.classList.remove('v4-pisca'),1200);}else if(!d.dataset.v4){d.dataset.v4=1;d.addEventListener('change',()=>{n?.scrollIntoView({behavior:'smooth',block:'center'});n?.focus({preventScroll:true});});}},50);return r;};})();

@@ -1322,17 +1322,23 @@ drawAdmin=function(){
 const _drawAdminV5=drawAdmin;drawAdmin=function(){_drawAdminV5();const m=document.querySelector('#admin-dialog .adm-modo');if(m&&!m.querySelector('.adm-grupo')){const g=document.createElement('div');g.className='adm-grupo';m.querySelectorAll('label').forEach(l=>g.appendChild(l));m.appendChild(g);}};
 
 // ══════ SEM BOTÃO "ATUALIZAR DADOS" NO TOPO: o painel se atualiza sozinho ══════
+// A hora só muda quando a conferência aconteceu de verdade (antes mudava mesmo quando ela era pulada).
 function marcarConferencia(){
  const acoes=document.querySelector('.hero-actions');if(!acoes)return;
  [...acoes.querySelectorAll('button')].forEach(b=>{if(/Atualizar dados/.test(b.textContent))b.hidden=true;});
  let n=document.getElementById('auto-nota');if(!n){n=document.createElement('span');n.id='auto-nota';n.className='auto-nota';acoes.prepend(n);}
- const h=new Date().toLocaleTimeString('pt-BR',{timeZone:dashboardSession?.zone||'America/Rio_Branco',hour:'2-digit',minute:'2-digit'});
+ if(updateNotice.error){n.textContent='Sem conexão para conferir. Tentando de novo...';return;}
+ if(updateNotice.newData){n.textContent='Dados novos chegaram. Atualiza quando você fechar a ficha.';return;}
+ const h=new Date(updateNotice.lastCheck||Date.now()).toLocaleTimeString('pt-BR',{timeZone:dashboardSession?.zone||'America/Rio_Branco',hour:'2-digit',minute:'2-digit'});
  n.textContent='Atualiza sozinho. Última conferência às '+h;
 }
 const _checkUpdatesV4=checkDashboardUpdates;
-checkDashboardUpdates=async function(force=false){await _checkUpdatesV4(force);marcarConferencia();};
+checkDashboardUpdates=async function(force=false){const antes=updateNotice.lastCheck;await _checkUpdatesV4(force);if(updateNotice.lastCheck!==antes||updateNotice.newData)marcarConferencia();};
+// confere a cada minuto (era a cada 2) e, se havia dado novo esperando, atualiza ao fechar a ficha
+setInterval(()=>{if(dashboardSession&&!document.hidden)checkDashboardUpdates();},60000);
+setInterval(()=>{if(updateNotice.newData&&!dataBusy&&!crm.saving&&!crm.dirty&&!crm.edit){updateNotice.newData=false;fetchData().then(marcarConferencia,()=>{});}},5000);
 const _fetchDataV4=fetchData;
-fetchData=async function(...a){await _fetchDataV4.apply(this,a);marcarConferencia();};
+fetchData=async function(...a){await _fetchDataV4.apply(this,a);marcarConferencia();try{window.crmRecarregar?.();}catch{}};
 
 // ══════ ACOMPANHAMENTO PARA O COLABORADOR: polo certo no subtítulo e sem botão de atualizar ══════
 const _drawCRMv3=drawCRM;
