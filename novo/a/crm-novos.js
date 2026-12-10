@@ -106,15 +106,21 @@ window.cnLista=function(){
 
 // botões no topo da lista do CRM
 function poeBotoes(){
-  const tabs=document.getElementById('cc-tabs');if(!tabs||document.getElementById('cn-botoes'))return;
+  const alvo=document.getElementById('cc-modos')||document.getElementById('cc-tabs');if(!alvo)return;const ja=document.getElementById('cn-botoes');if(ja){if(ja.parentNode===alvo||alvo.id!=='cc-modos')return;ja.remove();}
   const b=document.createElement('div');b.id='cn-botoes';b.className='cn-botoes';
-  b.innerHTML='<button type="button" class="btn" onclick="cnNovo()">+ Novo lead</button><button type="button" class="btn btn-gh" onclick="cnLista()">Importar lista</button>';
-  tabs.before(b);
+  b.innerHTML='<button type="button" class="cn-b cn-b1" onclick="cnNovo()">+ Novo lead</button><button type="button" class="cn-b cn-b2" onclick="cnLista()">Importar lista</button>';
+  if(alvo.id==='cc-modos')alvo.appendChild(b);else alvo.before(b);
 }
 new MutationObserver(poeBotoes).observe(document.body,{childList:true,subtree:true});poeBotoes();
 
 const css=document.createElement('style');css.textContent=`
-.cn-botoes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.cn-botoes{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#cc-modos{display:flex;flex-wrap:wrap;align-items:center}
+#cc-modos .cn-botoes{margin:0 0 0 auto}
+#cc-modos .cn-b,.cn-b{font:inherit;font-weight:700;font-size:15px;min-height:42px;padding:0 16px;border-radius:8px;cursor:pointer;border:1.5px solid #231F20}
+#cc-modos .cn-b1,.cn-b1{background:#FFDD00;color:#231F20;border-color:#FFDD00}
+#cc-modos .cn-b2,.cn-b2{background:transparent;color:inherit;border-color:currentColor}
+.cn-b:hover{filter:brightness(.95)}
 .cn-dlg{margin:auto;border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 24px 60px rgba(35,31,32,.3)}
 .cn-dlg::backdrop{background:rgba(35,31,32,.55)}
 .cn-form{display:grid;gap:12px;padding:20px 22px}
