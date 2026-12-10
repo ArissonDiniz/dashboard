@@ -200,6 +200,8 @@ async function carregaOrigens(camp){try{const {data}=await db.rpc('crm_origens',
 function origemDe(r){
   const o=cc.origens[r.pkey]||(r.lead_key&&cc.origens[r.lead_key]);if(!o||o.source==='portal')return null;
   const hora=o.chegou_em?' em '+br(o.chegou_em):'';
+  if(o.source==='manual')return {curta:(o.canal||'Lançado pela equipe')+(o.lancado_por?' · '+primeiro(o.lancado_por):''),longa:(o.canal||'Lançado pela equipe')+' · lançado por '+(o.lancado_por||'colaborador')+hora+(o.obs?' · '+o.obs:'')};
+  if(o.source==='lista')return {curta:'Lista · '+(o.canal&&o.canal!=='Lista'?o.canal:o.arquivo||''),longa:'Lista '+(o.canal&&o.canal!=='Lista'?'\u201c'+o.canal+'\u201d ':'')+'('+(o.arquivo||'arquivo')+') · importada por '+(o.lancado_por||'colaborador')+hora};
   if(o.source==='promotor'){const p=o.promotor||'promotor';return {curta:'Ação de rua · '+p,longa:'Ação de rua'+(o.acao?' \u201c'+o.acao+'\u201d':'')+' · promotor '+p+hora};}
   const partes=[o.campanha&&'campanha '+o.campanha,o.conjunto&&'conjunto '+o.conjunto,o.anuncio&&'anúncio '+o.anuncio,o.posicao&&String(o.posicao).replace(/_/g,' ')].filter(Boolean);
   return {curta:'Anúncio'+(o.anuncio?' · '+o.anuncio:''),longa:'Página do anúncio'+(partes.length?' · '+partes.join(' · '):' (sem etiqueta do anúncio)')+hora};
