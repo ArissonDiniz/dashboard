@@ -38,6 +38,13 @@ function msg(t,kind){const m=$('message');m.textContent=t||'';m.className=kind?'
 function due(r){return r.next_contact&&r.next_contact<=today();}
 function agendado(r){return r.next_contact&&r.next_contact>today();}
 function parada(r){return conversa(r)&&!!r.last_contact&&String(r.last_contact).slice(0,10)<today();}
+function presa(r){const d=dias(r.last_contact);return conversa(r)&&d!==null&&d>2;}
+function avisaPresas(){
+  const l=cc.rows.filter(r=>inView(r,'conversa')&&presa(r));if(!l.length)return;
+  const k='crm-presas-'+today()+'-'+(currentProfile?.name||'');if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+  const adm=currentProfile?.role==='admin';
+  caixa((l.length===1?'1 pessoa está':l.length+' pessoas estão')+' em Conversando há mais de 2 dias sem nenhum registro novo'+(adm?' (contando a equipe toda)':'')+'. Se ela parou de responder, abra a ficha e marque "Mandei mensagem, sem resposta". Assim ela volta para a lista no dia certo e não fica presa.',{titulo:'Contatos presos em Conversando',ok:'Ver conversas',cancelar:'Depois'}).then(v=>{if(v)ccView('conversa');});
+}
 function closed(r){return CLOSED.includes(r.status);}
 function ativo(r){return !closed(r)&&r.status!=='Aguardando convalidação'&&r.status!=='Matrícula feita'&&!agendado(r);}
 function travado(r){return !!cc.locks?.[r.pkey];}
@@ -150,13 +157,14 @@ function render(){
     pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
     passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"})),
-    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length;return n?'<div class="cc-parada"><span class="cc-parada-n">'+n+'</span><p><strong>'+(n===1?'conversa parada':'conversas paradas')+' há mais de 24h</strong><span>Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta" para ela voltar à lista.</span></p><button type="button" class="cc-parada-btn" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></div>':'';})()});
+    extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length,np=cc.rows.filter(r=>inView(r,'conversa')&&presa(r)).length;return n?'<div class="cc-parada"><span class="cc-parada-n">'+n+'</span><p><strong>'+(n===1?'conversa parada':'conversas paradas')+' há mais de 24h'+(np?', '+np+' presa'+(np===1?'':'s')+' há mais de 2 dias':'')+'</strong><span>Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta" para ela voltar à lista.</span></p><button type="button" class="cc-parada-btn" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></div>':'';})()});
   const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
   $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
   $('rows').innerHTML=slice.length?slice.map(row).join(''):'<tr><td colspan="5" class="cc-vazio">'+(cc.rows.length?'Ninguém nesta lista com esses filtros.':'Nenhum lead ou inscrito ainda. Baixe as planilhas de leads e inscritos no Portal Comercial: o vigia envia sozinho.')+'</td></tr>';
   $('page').textContent='Página '+(cc.page+1)+' de '+pages;
   $('prev').disabled=cc.page===0;$('next').disabled=cc.page>=pages-1;
+  if(cc.rows.length&&location.hash==='#crm')setTimeout(avisaPresas,600);
 }
 function placar(){
   const s=cc.sum;if(!s)return '';
@@ -171,6 +179,7 @@ function tag(r){
   let t=r.status;if(r.status==='Retornar em outra data'&&r.next_contact)t='Retornar em '+br(r.next_contact);
   if(r.status==='Não atendeu')t='Sem resposta ('+r.attempts+'x)';
   if(conversa(r)&&r.author)t+=' com '+primeiro(r.author);
+  if(presa(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 2 dias">'+esc(t)+' · presa há '+dias(r.last_contact)+' dias</span>';
   if(parada(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 24h">'+esc(t)+' · parou de responder?</span>';
   return '<span class="cc-tag '+ST[r.status].cls+'">'+esc(t)+'</span>';
 }

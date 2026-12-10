@@ -68,6 +68,7 @@ const SIT=[
   ['sem_resp','Sem resposta: nova mensagem'],
   ['sem_resp_ult','Sem resposta: última mensagem'],
   ['conversando','Conversando'],
+  ['parou','Conversando: parou de responder'],
   ['retorno','Retorno marcado'],
   ['convalidacao','Aguardando convalidação']
 ];
@@ -128,6 +129,11 @@ const PADRAO={
     V('Retomando','Oi, {nome}! Conseguiu pensar no que conversamos? Se quiser, já deixo tudo encaminhado para {objetivo}. É só me responder por aqui.'),
     V('Curta','Oi, {nome}! Ficou alguma dúvida do que conversamos? Estou por aqui.')
   ],
+  parou:[
+    V('Dúvida','Oi, {nome}! Ficou alguma dúvida do que conversamos? Se quiser, te ajudo a {objetivo} ainda hoje. É só me responder por aqui.'),
+    V('Facilitando','Oi, {nome}! Sei que a rotina é corrida. Se preferir, me manda só um áudio ou me diga o melhor horário que eu te chamo.'),
+    V('Curta','Oi, {nome}! Passando para saber se ainda posso te ajudar com {curso}. Estou por aqui.')
+  ],
   retorno:[
     V('Lembrando o combinado','Oi, {nome}! {apresentacao} Combinamos de conversar hoje, lembra? Podemos continuar de onde paramos sobre {curso}? Se preferir, me diga o melhor horário.'),
     V('Curta','Oi, {nome}! Como combinamos, estou passando para continuar nossa conversa. Tem um minutinho?')
@@ -143,7 +149,7 @@ function situacao(r){
   const of=String(r.offer||'').toLowerCase(),orig=String(r.origin||'').toLowerCase();
   if(r.status==='Aguardando convalidação')return 'convalidacao';
   if(r.status==='Retornar em outra data')return 'retorno';
-  if(r.status==='Conversando'||r.status==='Aguardando resposta')return 'conversando';
+  if(r.status==='Conversando'||r.status==='Aguardando resposta'){const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(new Date());return r.last_contact&&String(r.last_contact).slice(0,10)<d?'parou':'conversando';}
   if(r.status==='Não atendeu')return r.attempts>=2?'sem_resp_ult':'sem_resp';
   if(r.kind==='inscrito'){
     if(of.includes('segunda'))return 'ins_segunda';
