@@ -16,7 +16,7 @@ const grupo=r=>r.colab||(semConsultor(r.seller)?'Pelo site ou app (sem consultor
 async function carrega(){
   if(carregando||Date.now()-ultimo<60000&&dados)return;carregando=true;
   const {data,error}=await db.rpc('crm_matriculas',{p_campaign:camp()});carregando=false;ultimo=Date.now();
-  dados=error?{erro:error.message}:data||[];desenha();
+  dados=error?{erro:error.message}:data||[];desenha();equipeCols();
 }
 function lista(){
   if(!Array.isArray(dados))return [];
@@ -60,6 +60,25 @@ async function abre(insc,nome){
     if(i>=0)editCRM(i);
   }catch(err){try{aviso('Acompanhamento','Não consegui abrir a ficha: '+err.message);}catch{alert(err.message);}}
 }
+// Equipe: matrículas pelo CRM e pagas de cada consultor, no período escolhido
+const nn=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function faixaEq(){const k=document.querySelector('#cc-equipe .cc-per [aria-pressed="true"]')?.dataset.p||'hoje',t=hoje();
+  if(k==='hoje')return [t,t];if(k==='ontem'){const y=menos(t,1);return [y,y];}if(k==='7')return [menos(t,6),t];return [t.slice(0,8)+'01',t];}
+function equipeCols(){
+  const tb=document.querySelector('#cc-equipe table.cc-eq');if(!tb||tb.dataset.cm||!Array.isArray(dados))return;
+  tb.dataset.cm='1';
+  const [de,ate]=faixaEq(),pol=window.FG?.polo;
+  const l=dados.filter(r=>!r.cancelled&&r.colab&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate&&(!pol||r.polo_id===pol));
+  const ths=tb.querySelectorAll('thead th'),ult=ths[ths.length-1];
+  ult.textContent='Matrículas';ult.title='Pessoas que passaram pelo CRM e este consultor matriculou no portal';
+  const thp=document.createElement('th');thp.textContent='Pagas';ult.after(thp);
+  tb.querySelectorAll('tbody tr').forEach(tr=>{
+    const nome=nn(tr.querySelector('.cc-eq-nome')?.textContent),rs=l.filter(r=>nn(r.colab)===nome),p=rs.filter(r=>r.paid).length;
+    const tds=tr.querySelectorAll('td'),td=tds[tds.length-1];td.innerHTML='<strong>'+rs.length+'</strong>';
+    const tp=document.createElement('td');tp.innerHTML='<strong class="cm-eq-pg">'+p+'</strong>'+(rs.length-p?'<span class="cc-sub">'+(rs.length-p)+' sem pagar</span>':'');td.after(tp);
+  });
+}
+new MutationObserver(()=>{const tb=document.querySelector('#cc-equipe table.cc-eq');if(!tb||tb.dataset.cm)return;if(Array.isArray(dados))equipeCols();else carrega().then?.(equipeCols);}).observe(document.body,{childList:true,subtree:true});
 // coloca o bloco no Painel do CRM sempre que ele é desenhado
 new MutationObserver(()=>{
   const pn=document.getElementById('cc-painel');if(!pn||pn.hidden)return;
@@ -80,6 +99,7 @@ const css=document.createElement('style');css.textContent=`
 .cm-det{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 4px 6px}
 .cm-bloco h5{margin:0 0 6px;font-size:14px}
 .cm-t-pg{color:#00A6A6}
+.cm-eq-pg{color:#00A6A6}
 .cm-pessoa{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid rgba(35,31,32,.12);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
 .cm-pessoa:hover{border-color:#231F20}
 .cm-pessoa small{display:block;font-size:13px}
