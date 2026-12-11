@@ -7,6 +7,10 @@ const br=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 let dados=null,carregando=false,aberto=null,ultimo=0;
 const camp=()=>{try{return snapshot?.campaign?.id;}catch{return null;}};
 const semConsultor=s=>/^sistema/i.test(s||'');
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const menos=(t,n)=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);};
+const perAtual=()=>document.querySelector('#cc-painel .cc-per [aria-pressed="true"]')?.dataset.p||'mes';
+function faixa(){const k=perAtual(),t=hoje();if(k==='hoje')return [t,t,'hoje'];if(k==='7')return [menos(t,6),t,'nos últimos 7 dias'];if(k==='mes')return [t.slice(0,8)+'01',t,'neste mês'];return ['0000',t,'no semestre'];}
 const grupo=r=>r.colab||(semConsultor(r.seller)?'Pelo site ou app (sem consultor)':(r.seller||'Sem consultor')+' (sem acesso no painel)');
 
 async function carrega(){
@@ -16,7 +20,7 @@ async function carrega(){
 }
 function lista(){
   if(!Array.isArray(dados))return [];
-  const fg=window.FG||{};let l=dados.filter(r=>!r.cancelled);
+  const fg=window.FG||{};const [de,ate]=faixa();let l=dados.filter(r=>!r.cancelled&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate);
   if(fg.polo)l=l.filter(r=>r.polo_id===fg.polo);
   if(fg.colab&&FG.mesmo)l=l.filter(r=>FG.mesmo(grupo(r),fg.colab));
   return l;
@@ -27,8 +31,8 @@ function desenha(){
   if(dados.erro){box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">Não consegui carregar: '+e(dados.erro)+'</p>';return;}
   const l=lista(),g={};l.forEach(r=>(g[grupo(r)]=g[grupo(r)]||[]).push(r));
   const nomes=Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b));
-  const adm=currentProfile?.role==='admin';
-  box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">'+(adm?'Pessoas que passaram pelo CRM e se matricularam, contadas para quem fez a matrícula no portal.':'Pessoas que passaram pelo CRM e você matriculou no portal.')+' Clique para ver quem pagou.</p>'+
+  const adm=currentProfile?.role==='admin';kpi(l);
+  box.innerHTML='<h4>Matrículas pelo CRM '+e(faixa()[2])+'</h4><p class="cc-muted">'+(adm?'Pessoas que passaram pelo CRM e se matricularam, contadas para quem fez a matrícula no portal.':'Pessoas que passaram pelo CRM e você matriculou no portal.')+' Clique para ver quem pagou.</p>'+
    (nomes.length?'<ul class="cm-lista">'+nomes.map(n=>{const rs=g[n],p=rs.filter(r=>r.paid).length;
      return '<li><button type="button" class="cm-linha'+(aberto===n?' cm-on':'')+'" data-n="'+e(n)+'" aria-expanded="'+(aberto===n)+'"><span class="cm-nome">'+e(n)+'</span><span class="cm-num"><strong>'+rs.length+'</strong> '+(rs.length===1?'matrícula':'matrículas')+'</span><span class="cm-num cm-pg"><strong>'+p+'</strong> '+(p===1?'paga':'pagas')+'</span><span class="cm-num cm-np"><strong>'+(rs.length-p)+'</strong> sem pagar</span></button>'+
       (aberto===n?det(rs):'')+'</li>';}).join('')+'</ul>':'<p class="cc-muted">Nenhuma matrícula pelo CRM ainda'+(window.FG?.polo?' neste polo':'')+'.</p>');
@@ -39,6 +43,8 @@ function det(rs){
   const bloco=(t,xs,cls)=>'<div class="cm-bloco"><h5 class="'+cls+'">'+t+' ('+xs.length+')</h5>'+(xs.length?xs.map(r=>'<button type="button" class="cm-pessoa" data-insc="'+e(r.inscription_id)+'" data-nome="'+e(r.name)+'"><strong>'+e(r.name)+'</strong><small>'+e(r.course||'')+' · matrícula '+br(r.enrolled_on)+(r.paid?' · pagou '+br(r.paid_on):'')+(r.atendeu_crm?' · atendido no CRM por '+e(r.atendeu_crm):'')+'</small><span class="cm-abrir">Abrir no acompanhamento →</span></button>').join(''):'<p class="cc-muted">Ninguém.</p>')+'</div>';
   return '<div class="cm-det">'+bloco('Ainda não pagaram',rs.filter(r=>!r.paid),'cm-t-np')+bloco('Pagaram',rs.filter(r=>r.paid),'cm-t-pg')+'</div>';
 }
+function kpi(l){const pn=document.getElementById('cc-painel');if(!pn)return;const k=pn.querySelector('.cc-kpis .cc-kpi');if(k){const p=l.filter(r=>r.paid).length;k.querySelector('strong').textContent=l.length;k.querySelector('span').textContent=l.length===1?'matrícula pelo CRM':'matrículas pelo CRM';const sm=k.querySelector('small');if(sm)sm.textContent=p+(p===1?' paga':' pagas')+' · '+(l.length-p)+' sem pagar';k.dataset.cm='1';}
+  pn.querySelectorAll('.cc-p-card h4').forEach(h=>{if(/Ranking de matrículas/.test(h.textContent))h.closest('.cc-p-card').hidden=true;});}
 // abre a ficha do aluno no acompanhamento
 async function abre(insc,nome){
   try{
@@ -52,7 +58,7 @@ async function abre(insc,nome){
 // coloca o bloco no Painel do CRM sempre que ele é desenhado
 new MutationObserver(()=>{
   const pn=document.getElementById('cc-painel');if(!pn||pn.hidden)return;
-  const kp=pn.querySelector('.cc-kpis');if(!kp||document.getElementById('cm-box'))return;
+  const kp=pn.querySelector('.cc-kpis');if(!kp)return;const fx=faixa()[2];if(document.getElementById('cm-box')){const k=kp.querySelector('.cc-kpi');if(k&&!k.dataset.cm)desenha();return;}
   const s=document.createElement('section');s.id='cm-box';s.className='cc-p-card cm-box';kp.after(s);desenha();carrega();
 }).observe(document.body,{childList:true,subtree:true});
 
