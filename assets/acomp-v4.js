@@ -74,9 +74,9 @@ const ACOES={
   numeroInexistente:{t:'Número inexistente'}
 };
 const LISTA={
-  naoPagou:['semResposta','aguardando','vaiPagar','agendouRecepcao','recepcaoFeita','retornar','convalidacao','bolsa','querCancelar','ensinoMedio','numeroInexistente'],
-  prouni:['semResposta','aguardando','boasVindas','agendouRecepcao','recepcaoFeita','retornar','querCancelar','ensinoMedio','numeroInexistente'],
-  pago:['semResposta','aguardando','boasVindas','agendouRecepcao','recepcaoFeita','retornar','querCancelar','ensinoMedio','numeroInexistente'],
+  naoPagou:['semResposta','aguardando','retornar','vaiPagar','convalidacao','bolsa','agendouRecepcao','recepcaoFeita','querCancelar','ensinoMedio','numeroInexistente'],
+  prouni:['semResposta','aguardando','retornar','boasVindas','agendouRecepcao','recepcaoFeita','querCancelar','ensinoMedio','numeroInexistente'],
+  pago:['semResposta','aguardando','retornar','boasVindas','agendouRecepcao','recepcaoFeita','querCancelar','ensinoMedio','numeroInexistente'],
   cancelado:['semResposta','voltar','confirmouCancel','numeroInexistente']
 };
 botoesRapidos=function(){
