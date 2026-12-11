@@ -1,0 +1,78 @@
+// CRM > Painel: matrículas pelo CRM por colaborador (11/12/2026).
+// Conta para quem fez a matrícula no portal; pago ou não vem do relatório. Colaborador vê só as dele.
+(function(){
+'use strict';
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
+let dados=null,carregando=false,aberto=null,ultimo=0;
+const camp=()=>{try{return snapshot?.campaign?.id;}catch{return null;}};
+const semConsultor=s=>/^sistema/i.test(s||'');
+const grupo=r=>r.colab||(semConsultor(r.seller)?'Pelo site ou app (sem consultor)':(r.seller||'Sem consultor')+' (sem acesso no painel)');
+
+async function carrega(){
+  if(carregando||Date.now()-ultimo<60000&&dados)return;carregando=true;
+  const {data,error}=await db.rpc('crm_matriculas',{p_campaign:camp()});carregando=false;ultimo=Date.now();
+  dados=error?{erro:error.message}:data||[];desenha();
+}
+function lista(){
+  if(!Array.isArray(dados))return [];
+  const fg=window.FG||{};let l=dados.filter(r=>!r.cancelled);
+  if(fg.polo)l=l.filter(r=>r.polo_id===fg.polo);
+  if(fg.colab&&FG.mesmo)l=l.filter(r=>FG.mesmo(grupo(r),fg.colab));
+  return l;
+}
+function desenha(){
+  const box=document.getElementById('cm-box');if(!box)return;
+  if(!dados){box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">Carregando...</p>';return;}
+  if(dados.erro){box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">Não consegui carregar: '+e(dados.erro)+'</p>';return;}
+  const l=lista(),g={};l.forEach(r=>(g[grupo(r)]=g[grupo(r)]||[]).push(r));
+  const nomes=Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b));
+  const adm=currentProfile?.role==='admin';
+  box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">'+(adm?'Pessoas que passaram pelo CRM e se matricularam, contadas para quem fez a matrícula no portal.':'Pessoas que passaram pelo CRM e você matriculou no portal.')+' Clique para ver quem pagou.</p>'+
+   (nomes.length?'<ul class="cm-lista">'+nomes.map(n=>{const rs=g[n],p=rs.filter(r=>r.paid).length;
+     return '<li><button type="button" class="cm-linha'+(aberto===n?' cm-on':'')+'" data-n="'+e(n)+'" aria-expanded="'+(aberto===n)+'"><span class="cm-nome">'+e(n)+'</span><span class="cm-num"><strong>'+rs.length+'</strong> '+(rs.length===1?'matrícula':'matrículas')+'</span><span class="cm-num cm-pg"><strong>'+p+'</strong> '+(p===1?'paga':'pagas')+'</span><span class="cm-num cm-np"><strong>'+(rs.length-p)+'</strong> sem pagar</span></button>'+
+      (aberto===n?det(rs):'')+'</li>';}).join('')+'</ul>':'<p class="cc-muted">Nenhuma matrícula pelo CRM ainda'+(window.FG?.polo?' neste polo':'')+'.</p>');
+  box.querySelectorAll('.cm-linha').forEach(b=>b.onclick=()=>{aberto=aberto===b.dataset.n?null:b.dataset.n;desenha();});
+  box.querySelectorAll('[data-insc]').forEach(b=>b.onclick=()=>abre(b.dataset.insc,b.dataset.nome));
+}
+function det(rs){
+  const bloco=(t,xs,cls)=>'<div class="cm-bloco"><h5 class="'+cls+'">'+t+' ('+xs.length+')</h5>'+(xs.length?xs.map(r=>'<button type="button" class="cm-pessoa" data-insc="'+e(r.inscription_id)+'" data-nome="'+e(r.name)+'"><strong>'+e(r.name)+'</strong><small>'+e(r.course||'')+' · matrícula '+br(r.enrolled_on)+(r.paid?' · pagou '+br(r.paid_on):'')+(r.atendeu_crm?' · atendido no CRM por '+e(r.atendeu_crm):'')+'</small><span class="cm-abrir">Abrir no acompanhamento →</span></button>').join(''):'<p class="cc-muted">Ninguém.</p>')+'</div>';
+  return '<div class="cm-det">'+bloco('Ainda não pagaram',rs.filter(r=>!r.paid),'cm-t-np')+bloco('Pagaram',rs.filter(r=>r.paid),'cm-t-pg')+'</div>';
+}
+// abre a ficha do aluno no acompanhamento
+async function abre(insc,nome){
+  try{
+    openCRM('total',true);
+    await new Promise(r=>setTimeout(r,250));
+    let i=crm.visible.findIndex(r=>String(r.CODIGO_DA_INSCRICAO)===String(insc));
+    if(i<0){$c('search').value=nome;drawCRM();await new Promise(r=>setTimeout(r,150));i=crm.visible.findIndex(r=>String(r.CODIGO_DA_INSCRICAO)===String(insc));}
+    if(i>=0)editCRM(i);
+  }catch(err){try{aviso('Acompanhamento','Não consegui abrir a ficha: '+err.message);}catch{alert(err.message);}}
+}
+// coloca o bloco no Painel do CRM sempre que ele é desenhado
+new MutationObserver(()=>{
+  const pn=document.getElementById('cc-painel');if(!pn||pn.hidden)return;
+  const kp=pn.querySelector('.cc-kpis');if(!kp||document.getElementById('cm-box'))return;
+  const s=document.createElement('section');s.id='cm-box';s.className='cc-p-card cm-box';kp.after(s);desenha();carrega();
+}).observe(document.body,{childList:true,subtree:true});
+
+const css=document.createElement('style');css.textContent=`
+.cm-box{margin:16px 0}
+.cm-box>h4{margin:0 0 4px}
+.cm-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.cm-linha{width:100%;display:grid;grid-template-columns:minmax(160px,1.6fr) repeat(3,minmax(90px,1fr));gap:10px;align-items:center;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid rgba(35,31,32,.14);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:48px}
+.cm-linha:hover,.cm-on{border-color:#231F20}
+.cm-on{background:#FFDD00}
+.cm-nome{font-weight:700}
+.cm-num strong{font-size:18px}
+.cm-pg strong{color:#00A6A6}.cm-on .cm-pg strong{color:#231F20}
+.cm-det{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 4px 6px}
+.cm-bloco h5{margin:0 0 6px;font-size:14px}
+.cm-t-pg{color:#00A6A6}
+.cm-pessoa{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid rgba(35,31,32,.12);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.cm-pessoa:hover{border-color:#231F20}
+.cm-pessoa small{display:block;font-size:13px}
+.cm-abrir{display:block;font-size:13px;font-weight:700;margin-top:2px}
+@media(max-width:760px){.cm-linha{grid-template-columns:1fr 1fr}.cm-nome{grid-column:1/-1}.cm-det{grid-template-columns:1fr}}`;
+document.head.appendChild(css);
+})();
