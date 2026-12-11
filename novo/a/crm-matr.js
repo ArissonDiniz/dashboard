@@ -25,10 +25,15 @@ function lista(){
   if(fg.colab&&FG.mesmo)l=l.filter(r=>FG.mesmo(grupo(r),fg.colab));
   return l;
 }
+let pintando=false;
+function poe(box,h){if(box.innerHTML!==h)box.innerHTML=h;}
 function desenha(){
+  if(pintando)return;pintando=true;try{desenha0();}finally{pintando=false;}
+}
+function desenha0(){
   const box=document.getElementById('cm-box');if(!box)return;
-  if(!dados){box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">Carregando...</p>';return;}
-  if(dados.erro){box.innerHTML='<h4>Matrículas pelo CRM</h4><p class="cc-muted">Não consegui carregar: '+e(dados.erro)+'</p>';return;}
+  if(!dados){poe(box,'<h4>Matrículas pelo CRM</h4><p class="cc-muted">Carregando...</p>');return;}
+  if(dados.erro){poe(box,'<h4>Matrículas pelo CRM</h4><p class="cc-muted">Não consegui carregar: '+e(dados.erro)+'</p>');return;}
   const l=lista(),g={};l.forEach(r=>(g[grupo(r)]=g[grupo(r)]||[]).push(r));
   const nomes=Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b));
   const adm=currentProfile?.role==='admin';kpi(l);
@@ -58,7 +63,7 @@ async function abre(insc,nome){
 // coloca o bloco no Painel do CRM sempre que ele é desenhado
 new MutationObserver(()=>{
   const pn=document.getElementById('cc-painel');if(!pn||pn.hidden)return;
-  const kp=pn.querySelector('.cc-kpis');if(!kp)return;const fx=faixa()[2];if(document.getElementById('cm-box')){const k=kp.querySelector('.cc-kpi');if(k&&!k.dataset.cm)desenha();return;}
+  const kp=pn.querySelector('.cc-kpis');if(!kp)return;if(document.getElementById('cm-box')){const k=kp.querySelector('.cc-kpi');if(Array.isArray(dados)&&k&&!k.dataset.cm)desenha();return;}
   const s=document.createElement('section');s.id='cm-box';s.className='cc-p-card cm-box';kp.after(s);desenha();carrega();
 }).observe(document.body,{childList:true,subtree:true});
 
