@@ -19,7 +19,7 @@ function corpo(){
    (dados.promotores.length?'<div class="lpa-lista">'+
      dados.promotores.map(p=>'<div class="lpa-card'+(p.ativo?'':' lpa-off')+'"><div class="lpa-quem"><strong>'+e(p.nome)+(p.ativo?'':' · desativado')+'</strong><small>'+e((polos().find(x=>x.id===p.polo_id)||{}).name||'Sem polo fixo')+' · '+p.leads+' lead'+(p.leads==1?'':'s')+' no semestre</small></div>'+
        '<div class="lpa-link"><code>'+e(link(p.codigo).replace(/^https?:\/\//,''))+'</code><button type="button" class="btn btn-pt btn-sm" data-l="'+e(link(p.codigo))+'" onclick="lpaCopiar(this)">Copiar link</button></div>'+
-       '<button type="button" class="btn btn-gh btn-sm" onclick="lpaAtivo(\''+e(p.codigo)+'\','+!p.ativo+')">'+(p.ativo?'Desativar':'Reativar')+'</button></div>').join('')+'</div>'
+       '<span class="lpa-acoes"><button type="button" class="btn btn-gh btn-sm" onclick="lpaAtivo(\''+e(p.codigo)+'\','+!p.ativo+')">'+(p.ativo?'Desativar':'Reativar')+'</button>'+(p.leads?'':'<button type="button" class="btn btn-gh btn-sm lpa-apagar" onclick="lpaApagar(\''+e(p.codigo)+'\')">Apagar</button>')+'</span></div>').join('')+'</div>'
      :'<p class="context">Nenhum promotor cadastrado ainda.</p>')+
    '<p class="lpa-msg" role="status">'+e(msgT)+'</p>'+
    '<h4 class="lpa-t">WhatsApp de cada polo</h4><p class="context">Número do botão "Falar com o polo" que aparece depois que a pessoa se inscreve, na página dos anúncios e na dos promotores. Mudou aqui, vale na hora nas duas.</p>'+
@@ -32,6 +32,9 @@ window.lpaSalvar=async ev=>{ev.preventDefault();const f=ev.target;const {error}=
   if(error){msgT=error.message;desenha();return;}ok(f.nome.value.trim()+' cadastrado. Copie o link e mande pelo WhatsApp.');};
 window.lpaAtivo=async(c,at)=>{const p=dados.promotores.find(x=>x.codigo===c);const {error}=await db.rpc('lp_promotor_salvar',{p_codigo:c,p_nome:p.nome,p_polo:p.polo_id||'',p_ativo:at});
   if(error){msgT=error.message;desenha();return;}ok(p.nome+(at?' reativado.':' desativado. O link dele parou de funcionar.'));};
+window.lpaApagar=async c=>{const p=dados.promotores.find(x=>x.codigo===c);let ok;try{ok=await caixa('Apagar o link de '+p.nome+'? O link para de funcionar e some da lista. Isso não pode ser desfeito.',{titulo:'Apagar promotor',ok:'Apagar',cancelar:'Cancelar',perigo:true});}catch{ok=confirm('Apagar o link de '+p.nome+'?');}if(!ok)return;
+  const {error}=await db.rpc('lp_promotor_apagar',{p_codigo:c});if(error){msgT=error.message;desenha();return;}ok2(p.nome+' apagado.');};
+const ok2=t=>ok(t);
 window.lpaCopiar=b=>{navigator.clipboard?.writeText(b.dataset.l);b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar link',1800);};
 window.lpaZap=async b=>{const i=b.previousElementSibling,d=i.value.replace(/\D/g,'').replace(/^55/,'');
   if(d.length!==11){msgT='O WhatsApp precisa de DDD + 9 dígitos.';desenha();return;}
@@ -63,6 +66,8 @@ const css=document.createElement('style');css.textContent=`
 .lpa-link{display:flex;gap:8px;align-items:center;min-width:0}
 .lpa-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#F6F6F5;border-radius:6px;padding:8px 10px;font-size:13px}
 .lpa-off{opacity:.55}
+.lpa-acoes{display:flex;gap:6px}
+.lpa-apagar{color:var(--r,#B42318);border-color:currentColor}
 .lpa-polos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .lpa-polos label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
 .lpa-polos span{display:flex;gap:6px}.lpa-polos input{flex:1}
