@@ -8,8 +8,8 @@
 #cc-dialog .btn{font-size:15px;min-height:42px}
 #cc-dialog .btn-sm{min-height:38px;font-size:14px}
 #cc-tabs{margin:6px 0 14px}
-#cc-tabs .btn b{display:inline-block;min-width:26px;margin-left:6px;padding:1px 8px;border-radius:999px;background:#F1F1EF;color:var(--preto);font-weight:700;font-size:13px}
-#cc-tabs [aria-pressed=true] b{background:var(--preto);color:var(--amarelo)}
+#cc-tabs .btn b,#crm-dialog .crm-tabs [data-view] b{display:inline-block;min-width:26px;margin-left:6px;padding:1px 8px;border-radius:999px;background:#F1F1EF;color:var(--preto);font-weight:700;font-size:13px}
+#cc-tabs [aria-pressed=true] b,#crm-dialog .crm-tabs [data-view][aria-pressed=true] b{background:var(--preto);color:var(--amarelo)}
 .cc-filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:10px}
 .cc-filtros label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;flex:1;min-width:160px}
 .cc-filtros label:first-child{flex:2;min-width:220px}

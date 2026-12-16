@@ -13,7 +13,7 @@ const ST={
   'Curso não ofertado no momento':{cls:'cc-s-off',ico:'Curso não ofertado no momento',help:'O polo não oferta esse curso agora. Sai da lista e pode voltar em outro semestre.'},
   'Não concluiu o ensino médio':{cls:'cc-s-off',ico:'Não concluiu o ensino médio',help:'Sai da lista. Volta em outro semestre só se vier de novo na planilha do portal.'},
   'Número inexistente':{cls:'cc-s-off',ico:'Número inexistente',help:'Sai da lista.'},
-  'Lista negra':{cls:'cc-s-black',ico:'Lista negra',help:'Nunca mais aparece, nem em planilha nova.'}
+  'Lista negra':{cls:'cc-s-black',ico:'Lista negra',help:'Nunca mais aparece, nem em outro semestre. Use só para quem pediu para não ser mais chamado, e escreva o motivo.'}
 };
 // no banco continua 'Não atendeu'; na tela aparece "Sem resposta"
 function rot(s){return s==='Não atendeu'?'Sem resposta':s;}
@@ -25,8 +25,11 @@ const $=id=>document.getElementById('cc-'+id);
 
 function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(new Date());}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
-function br(d){if(!d)return '';const s=String(d).slice(0,10).split('-');return s[2]+'/'+s[1]+'/'+s[0];}
-function dias(ts){if(!ts)return null;const a=new Date(String(ts).slice(0,10)+'T12:00:00Z'),b=new Date(today()+'T12:00:00Z');return Math.max(0,Math.round((b-a)/864e5));}
+// data com hora vem do banco em outro fuso: converte para o dia do Acre (contato às 20h contava no dia seguinte)
+function dia(ts){const s=String(ts||'');if(s.length<=10)return s;const d=new Date(s);return isNaN(d)?s.slice(0,10):new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(d);}
+function br(d){if(!d)return '';const s=dia(d).split('-');return s[2]+'/'+s[1]+'/'+s[0];}
+const dm=d=>br(d).slice(0,5);
+function dias(ts){if(!ts)return null;const a=new Date(dia(ts)+'T12:00:00Z'),b=new Date(today()+'T12:00:00Z');return Math.max(0,Math.round((b-a)/864e5));}
 function primeiro(n){const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():'';}
 function curso(c){return String(c||'').replace(/^Curso (Superior de Tecnologia|de Bacharelado|de Licenciatura|de Tecnologia|Superior)( em| de)?\s*/i,'').trim();}
 function poloNome(id){const p=(snapshot?.polos||[]).find(p=>p.id===id);if(!p)return '';return String(p.name||'').replace(/\/(AC|RO|AM)\b/,'');}
@@ -37,7 +40,7 @@ function msg(t,kind){const m=$('message');m.textContent=t||'';m.className=kind?'
 // ---------- regras de lista ----------
 function due(r){return r.next_contact&&r.next_contact<=today();}
 function agendado(r){return r.next_contact&&r.next_contact>today();}
-function parada(r){return conversa(r)&&!!r.last_contact&&String(r.last_contact).slice(0,10)<today();}
+function parada(r){return conversa(r)&&!!r.last_contact&&dia(r.last_contact)<today();}
 function presa(r){const d=dias(r.last_contact);return conversa(r)&&d!==null&&d>2;}
 function avisaPresas(){
   const l=cc.rows.filter(r=>inView(r,'conversa')&&presa(r));if(!l.length)return;
@@ -61,14 +64,17 @@ function prioridade(r){
 function meu(r){return currentProfile?.role==='admin'||!r.author||String(r.author).trim().toLowerCase()===String(currentProfile?.name||'').trim().toLowerCase();}
 function inView(r,v){
   if(window.FG&&!FG.okCRM(r))return false;
-  if(v==='inscrito'||v==='lead')return r.kind===v&&ativo(r);
+  // Inscritos e Leads: todos em andamento, inclusive quem volta em outra data (antes só quem era para chamar hoje, e a aba zerava)
+  if(v==='inscrito'||v==='lead')return r.kind===v&&!closed(r)&&r.status!=='Matrícula feita';
+  if(v==='semresp')return r.status==='Não atendeu';
+  if(v==='conversando')return ativo(r)&&conversa(r);
   if(v==='quente')return ativo(r)&&quente(r);
   if(v==='conversa')return ativo(r)&&conversa(r)&&meu(r);
   if(v==='retorno')return ativo(r)&&!!r.status&&!conversa(r)&&due(r)&&meu(r);
   if(v==='semcontato')return ativo(r)&&!r.status&&!quente(r);
   if(v==='fila')return ativo(r)&&!travado(r)&&(conversa(r)||!r.status||due(r))&&meu(r);
   if(v==='mat')return r.status==='Matrícula feita';
-  if(v==='hoje')return ativo(r)&&!!r.status&&(due(r)||conversa(r));
+  if(v==='hoje')return ativo(r)&&!!r.status&&!conversa(r)&&due(r);
   if(v==='agenda')return r.status==='Retornar em outra data'&&!closed(r);
   if(v==='conv')return r.status==='Aguardando convalidação';
   if(v==='fim')return ['Sem interesse no momento','Curso não ofertado no momento','Não concluiu o ensino médio','Número inexistente'].includes(r.status);
@@ -86,6 +92,7 @@ function filtered(){
   if(ord==='recentes')out.sort((a,b)=>t(b)-t(a));
   else if(ord==='antigos')out.sort((a,b)=>t(a)-t(b));
   else if(ord==='retorno')out.sort((a,b)=>String(a.next_contact||'9').localeCompare(String(b.next_contact||'9'))||t(b)-t(a));
+  else if(cc.view==='semresp'||cc.view==='agenda')out.sort((a,b)=>String(a.next_contact||'').localeCompare(String(b.next_contact||''))||t(b)-t(a));
   else out.sort((a,b)=>prioridade(a)-prioridade(b)||t(b)-t(a));
   return out;
 }
@@ -116,8 +123,8 @@ async function load(silent){
     cc.sum=sum.data||null;cc.locks=lk.data||{};
     novidades(data||[]);
     cc.rows=data||[];
-    if(!cc.started){cc.started=true;if(cc.rows.some(r=>inView(r,'quente')))cc.view='quente';}
-    fillSelects();render();if(!silent)msg('');
+    if(!cc.started){cc.started=true;cc.view=cc.rows.some(r=>inView(r,'quente'))?'quente':'fila';}
+    fillSelects();render();contatosHoje(true);window.CMATR?.carrega();if(!silent)msg('');
   }catch(e){msg('Não foi possível carregar o CRM: '+e.message,'erro');}
   finally{cc.loading=false;}
 }
@@ -143,25 +150,63 @@ function novidades(lista){
 
 // ---------- tela ----------
 function counts(){
-  const c={};['quente','inscrito','lead','hoje','agenda','conv','fim','conversa','retorno','semcontato','fila','mat'].forEach(v=>c[v]=cc.rows.filter(r=>inView(r,v)).length);return c;
+  const c={};['quente','inscrito','lead','hoje','agenda','conv','fim','conversa','retorno','semcontato','fila','mat','semresp','conversando'].forEach(v=>c[v]=cc.rows.filter(r=>inView(r,v)).length);
+  c.aguardando=c.mat;c.mat+=confirmadas().length;return c;
+}
+// matrículas que o relatório já confirmou (saem da lista de trabalho, mas continuam na aba Matrículas feitas)
+function confirmadas(){return window.CMATR?.lista()||[];}
+window.ccMatPronta=()=>{if($('dialog')?.open&&!cc.edit)render();};
+// contatos de hoje: administrador vê os da equipe, no polo ou colaborador escolhido em "Mostrando"
+async function contatosHoje(forca){
+  if(currentProfile?.role!=='admin')return;
+  const p=window.FG?.polo||'',k=window.FG?.colab||'',chave=cc.campaign+'|'+p+'|'+k;if(!forca&&cc.hojeK===chave)return;cc.hojeK=chave;
+  try{let n;
+    if(k){const {data}=await db.rpc('crm_team',{p_campaign:cc.campaign,p_from:today(),p_to:today()});const t=(data||[]).find(x=>FG.mesmo(x.name,k));n=t?t.contatos:0;
+      if(p&&t){const {data:d}=await db.rpc('crm_team_detail',{p_campaign:cc.campaign,p_actor:t.actor_id,p_from:today(),p_to:today()});n=(d||[]).filter(x=>x.polo_id===p).length;}}
+    else if(p){const {data}=await db.rpc('crm_dashboard',{p_campaign:cc.campaign,p_from:today(),p_to:today(),p_polo:p});n=data?.contatos;}
+    else n=cc.sum?.equipe_hoje;
+    if(cc.hojeK===chave&&n!=null&&n!==cc.hojeN){cc.hojeN=n;if($('dialog')?.open&&!cc.edit)render();}
+  }catch{}
+}
+const DICA={
+  fila:'Quem precisa de contato hoje: conversas abertas, novos, retornos do dia e quem ainda não teve contato.',
+  quente:'Chegaram há até 2 dias e ninguém falou ainda.',conversando:'Conversas abertas. Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta".',
+  hoje:'Voltaram hoje ou estão atrasados: sem resposta e retornos combinados.',
+  agenda:'Retornos combinados com a pessoa. Voltam sozinhos para o Meu dia na data marcada.',
+  conv:'Aguardando a análise do histórico. Quando sair, gere o contrato.',
+  inscrito:'Todos os inscritos em andamento, inclusive quem volta em outra data.',lead:'Todos os leads em andamento, inclusive quem volta em outra data.',
+  fim:'Saíram da lista: sem interesse, curso não ofertado, sem ensino médio ou número inexistente.',
+  mat:'As confirmadas vêm do relatório do portal. "Aguardando" é quem foi marcado aqui e o relatório ainda não confirmou.'
+};
+function dica(){
+  if(cc.view!=='semresp')return DICA[cc.view]||'';
+  const l=cc.rows.filter(r=>inView(r,'semresp')),h=l.filter(due).length;
+  return 'Mandei mensagem e não respondeu. Cada pessoa volta sozinha para o Meu dia na data marcada: '+h+' para chamar hoje, '+(l.length-h)+' nos próximos dias. Se a pessoa responder antes, abra a ficha e registre.';
+}
+function linhaConfirmada(r){
+  return '<tr onclick="if(!event.target.closest(\'button\'))this.querySelector(\'button\').click()"><td><strong>'+esc(nomeOk(r.name))+'</strong><span class="cc-sub">Matrícula confirmada</span></td><td>'+esc(curso(r.course))+'<span class="cc-sub">'+esc(poloNome(r.polo_id))+'</span></td>'+
+   '<td class="cc-tempo">'+dm(r.enrolled_on)+'</td><td><span class="cc-tag '+(r.paid?'cc-s-mat':'cc-s-wait')+'">'+(r.paid?'Pagou a 1ª':'Falta pagar a 1ª')+'</span><span class="cc-sub">Matriculou: '+esc(r.colab||r.seller||'não informado')+'</span></td>'+
+   '<td class="cc-acoes"><button class="btn btn-gh btn-sm" data-i="'+esc(r.inscription_id)+'" data-n="'+esc(r.name)+'" onclick="CMATR.abre(this.dataset.i,this.dataset.n)">Ver no acompanhamento</button></td></tr>';
 }
 function render(){
-  const c=counts();
+  const c=counts(),adm=currentProfile?.role==='admin';
   document.querySelectorAll('#cc-tabs [data-v]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cc.view);const k=b.querySelector('b');if(k)k.textContent=c[b.dataset.v];});
   window.AREAS_badge?.('crm',c.fila,c.fila+' pessoas para chamar hoje');
-  const fila=c.fila,feitos=cc.sum?.meus_hoje||0,total=feitos+fila,pct=total?Math.round(feitos*100/total):100;
+  const fila=c.fila,feitos=(adm?cc.hojeN??cc.sum?.equipe_hoje:cc.sum?.meus_hoje)||0,total=feitos+fila,pct=total?Math.round(feitos*100/total):100;
   const chip=(v,t)=>'<button type="button" class="cc-chip'+(cc.view===v?' cc-ativo':'')+'" data-v="'+v+'" onclick="ccView(this.dataset.v)"'+(c[v]?'':' disabled')+'><strong>'+c[v]+'</strong> '+t+'</button>';
-  const mm=cc.sum?.minhas_matriculas||0,ma=cc.sum?.minhas_aguardando||0;
+  const mes=today().slice(0,7),mm=window.CMATR?.pronto()?confirmadas().filter(r=>String(r.enrolled_on).slice(0,7)===mes).length:null,ma=adm?c.aguardando:cc.sum?.minhas_aguardando||0;
   const passos=[['conversa','Conversando','inclui aguardando resposta'],['quente','Novos','chegaram há até 2 dias'],['retorno','Retornos de hoje','combinados para hoje'],['semcontato','Sem contato','ainda ninguém falou']];
   $('meudia').innerHTML=DIA.html({rotulo:'Meu dia',n:fila,unidade:fila===1?'pessoa para chamar hoje':'pessoas para chamar hoje',vazio:'Tudo em dia! Ninguém esperando contato agora.',
-    pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+' hoje, <strong>'+mm+'</strong> '+(mm===1?'matrícula sua':'matrículas suas')+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
+    pct,feitos:'<strong>'+feitos+'</strong> '+(feitos===1?'contato feito':'contatos feitos')+(adm?' hoje pela equipe':' hoje por você')+(mm===null?'':', <strong>'+mm+'</strong> '+(mm===1?'matrícula':'matrículas')+(adm?' pelo CRM neste mês':(mm===1?' sua':' suas')+' neste mês'))+(ma?'. <button type="button" class="dia-link" data-v="mat" onclick="ccView(this.dataset.v)">'+ma+' aguardando confirmação</button>':''),
     acao:'ccComecar()',dica:'Abre a primeira pessoa da fila. Depois de salvar, a próxima abre sozinha.',
     passos:passos.map(([v,t,d])=>({n:c[v],t,d,ativo:cc.view===v,onclick:"ccView('"+v+"')"})),
     extra:(()=>{const n=cc.rows.filter(r=>inView(r,'conversa')&&parada(r)).length,np=cc.rows.filter(r=>inView(r,'conversa')&&presa(r)).length;return n?'<div class="cc-parada"><span class="cc-parada-n">'+n+'</span><p><strong>'+(n===1?'conversa parada':'conversas paradas')+' há mais de 24h'+(np?', '+np+' presa'+(np===1?'':'s')+' há mais de 2 dias':'')+'</strong><span>Se a pessoa parou de responder, marque "Mandei mensagem, sem resposta" para ela voltar à lista.</span></p><button type="button" class="cc-parada-btn" data-v="conversa" onclick="ccView(this.dataset.v)">Ver conversas</button></div>':'';})()});
-  const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
+  let list=filtered();
+  if(cc.view==='mat'){const q=($('search').value||'').trim().toLowerCase(),cu=$('curso').value;if(!$('sit').value)list=list.concat(confirmadas().filter(r=>(!q||String(r.name).toLowerCase().includes(q)||String(r.inscription_id).includes(q))&&(!cu||curso(r.course)===cu)).map(r=>({...r,_conf:1})));}
+  const pages=Math.max(1,Math.ceil(list.length/PAGE));cc.page=Math.min(cc.page,pages-1);
   const slice=list.slice(cc.page*PAGE,(cc.page+1)*PAGE);
-  $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista';
-  $('rows').innerHTML=slice.length?slice.map(row).join(''):'<tr><td colspan="5" class="cc-vazio">'+(cc.rows.length?'Ninguém nesta lista com esses filtros.':'Nenhum lead ou inscrito ainda. Baixe as planilhas de leads e inscritos no Portal Comercial: o vigia envia sozinho.')+'</td></tr>';
+  $('count').textContent=list.length+(list.length===1?' pessoa':' pessoas')+' nesta lista. '+dica();
+  $('rows').innerHTML=slice.length?slice.map(r=>r._conf?linhaConfirmada(r):row(r)).join(''):'<tr><td colspan="5" class="cc-vazio">'+(cc.rows.length?'Ninguém nesta lista com esses filtros.':'Nenhum lead ou inscrito ainda. Baixe as planilhas de leads e inscritos no Portal Comercial: o vigia envia sozinho.')+'</td></tr>';
   $('page').textContent='Página '+(cc.page+1)+' de '+pages;
   $('prev').disabled=cc.page===0;$('next').disabled=cc.page>=pages-1;
   if(cc.rows.length&&location.hash==='#crm')setTimeout(avisaPresas,600);
@@ -177,7 +222,8 @@ function tag(r){
   if(quente(r))return '<span class="cc-tag cc-hot-tag">'+(dias(r.created)===0?'Chegou hoje':'Novo')+'</span>';
   if(!r.status)return '<span class="cc-tag cc-s-new">Sem contato</span>';
   let t=r.status;if(r.status==='Retornar em outra data'&&r.next_contact)t='Retornar em '+br(r.next_contact);
-  if(r.status==='Não atendeu')t='Sem resposta ('+r.attempts+'x)';
+  if(r.status==='Não atendeu')t='Sem resposta ('+r.attempts+'x)'+(due(r)?' · chamar hoje':r.next_contact?' · volta '+dm(r.next_contact):'');
+  if(r.status==='Aguardando convalidação'&&dias(r.last_contact)>=7)t+=' · há '+dias(r.last_contact)+' dias';
   if(conversa(r)&&r.author)t+=' com '+primeiro(r.author);
   if(presa(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 2 dias">'+esc(t)+' · presa há '+dias(r.last_contact)+' dias</span>';
   if(parada(r))return '<span class="cc-tag cc-s-wait" title="Sem registro novo há mais de 24h">'+esc(t)+' · parou de responder?</span>';
@@ -312,6 +358,7 @@ window.ccSave=async function(s){
   const r=cc.edit;if(!r||cc.saving||!ST[s])return;
   const next=s==='Retornar em outra data'?$('date').value:null,note=$('note').value;
   if(s==='Retornar em outra data'&&(!next||next<today())){$('edit-msg').textContent='Escolha uma data de hoje em diante.';return;}
+  if(s==='Lista negra'&&!note.trim()){$('edit-msg').textContent='Escreva o motivo na anotação. A lista negra é para sempre: se a pessoa só não quer agora, use "Sem interesse no momento".';$('note').focus();return;}
   if(s==='Lista negra'&&!(await caixa(r.name+' nunca mais vai aparecer no CRM, nem quando vier em planilha nova.',{titulo:'Colocar na lista negra?',ok:'Colocar na lista negra',perigo:true})))return;
   (cc.feitos=cc.feitos||new Set()).add(r.pkey);
   cc.saving=true;document.querySelectorAll('.cc-opt,#cc-save').forEach(x=>x.disabled=true);$('edit-msg').textContent='Salvando...';
@@ -319,8 +366,9 @@ window.ccSave=async function(s){
     const {error}=await db.rpc('crm_save',{p_campaign:cc.campaign,p_pkey:r.pkey,p_status:s,p_next:next,p_note:note,p_version:r.fkey===r.pkey?r.version:0});
     if(error)throw error;
     cc.saving=false;clearInterval(cc.hb);cc.edit=null;$('editor').hidden=true;$('editor').innerHTML='';await load(true);msg('Contato de '+primeiro(r.name)+' salvo ('+rot(s).toLowerCase()+').','ok');
-    const prox=filtered().find(x=>!cc.feitos.has(x.pkey)),j=prox?cc.rows.indexOf(prox):-1;
-    if(j>=0)ccOpen(j);else msg('Contato de '+primeiro(r.name)+' salvo. Essa lista acabou, parabéns!','ok');
+    // nas listas gerais, só passa para quem é de hoje; não adianta quem está marcado para outro dia
+    const livre=['agenda','conv','fim','mat'].includes(cc.view),prox=filtered().find(x=>!cc.feitos.has(x.pkey)&&!travado(x)&&(livre||(ativo(x)&&(conversa(x)||!x.status||due(x))))),j=prox?cc.rows.indexOf(prox):-1;
+    if(j>=0)ccOpen(j);else msg('Contato de '+primeiro(r.name)+' salvo. Não há mais ninguém para chamar hoje nesta lista.','ok');
   }catch(e){cc.saving=false;document.querySelectorAll('.cc-opt,#cc-save').forEach(x=>x.disabled=false);$('edit-msg').textContent='Não salvou: '+e.message;}
 };
 window.ccSaveEscolha=function(){const b=document.querySelector('.cc-opt[aria-pressed=true]');if(b)ccSave(b.dataset.s);};
@@ -405,16 +453,16 @@ async function painel(per){
     '</div><p class="cc-muted">Carregando...</p>';
   try{
     const {data:d,error}=await db.rpc('crm_dashboard',{p_campaign:cc.campaign,p_from:de,p_to:ate,p_polo:pl||null});if(error)throw error;
-    const pessoas=d.leads+d.inscritos,pctc=pessoas?Math.round(d.contatados*100/pessoas):0;
+    const novo=d.pendentes!=null,pessoas=d.leads+d.inscritos,base=novo?d.contatados+d.pendentes:pessoas,pctc=base?Math.round(d.contatados*100/base):100;
     const h=d.horas_1o_contato;const tempo=h==null?'—':h<1?'menos de 1 h':h<48?Math.round(h)+' h':Math.round(h/24)+' dias';
     const k=(n,t,sub)=>'<div class="cc-kpi"><strong>'+n+'</strong><span>'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</div>';
     const res=Object.entries(d.por_resultado||{}).map(([s,n])=>({s,n})).sort((a,b)=>b.n-a.n);
     el.querySelector('.cc-muted').outerHTML='<p class="cc-p-legenda">'+NOMES_PER[cc.pPer]+' · '+(pl?esc(poloNome(pl)):'todos os polos do seu acesso')+'</p>'+
-      '<div class="cc-kpis">'+k(d.matriculas,d.matriculas===1?'matrícula pelo CRM':'matrículas pelo CRM','confirmadas pelo relatório')+k(pessoas,'chegaram','leads '+d.leads+' · inscritos '+d.inscritos)+k(pctc+'%','receberam contato',d.contatados+' de '+pessoas)+k(tempo,'até o 1º contato','média')+k(d.contatos,d.contatos===1?'contato registrado':'contatos registrados','')+'</div>'+
+      '<div class="cc-kpis">'+k(d.matriculas,d.matriculas===1?'matrícula pelo CRM':'matrículas pelo CRM',novo?d.matriculas_pagas+(d.matriculas_pagas===1?' paga':' pagas')+' · '+(d.matriculas-d.matriculas_pagas)+' sem pagar':'confirmadas pelo relatório')+k(pessoas,'chegaram','leads '+d.leads+' · inscritos '+d.inscritos)+
+      (novo?k(pctc+'%','receberam contato',d.contatados+' contatadas · '+(d.pendentes?d.pendentes+' para chamar':'ninguém faltando'))+k(d.direto,d.direto===1?'matriculou direto':'matricularam direto','sem contato no CRM'+(d.fora?' · mais '+d.fora+' fora da lista':'')):k(pctc+'%','receberam contato',d.contatados+' de '+pessoas))+k(tempo,'até o 1º contato','média')+k(d.contatos,d.contatos===1?'contato registrado':'contatos registrados','')+'</div>'+
       '<div class="cc-p-grade">'+
-      '<section class="cc-p-card"><h4>Ranking de matrículas</h4>'+barras(d.ranking,x=>x.name||'Sem nome',x=>x.matriculas,x=>x.contatos+' contatos')+'</section>'+
       '<section class="cc-p-card"><h4>De onde vêm as matrículas</h4>'+barras(d.por_origem,x=>x.origem,x=>x.matriculas)+'</section>'+
-      '<section class="cc-p-card"><h4>Por polo</h4>'+barras(d.por_polo,x=>poloNome(x.polo_id)||x.polo_id,x=>x.pessoas,x=>x.contatados+' contatados · '+x.matriculas+' matr.')+'</section>'+
+      '<section class="cc-p-card"><h4>Por polo</h4>'+barras(d.por_polo,x=>poloNome(x.polo_id)||x.polo_id,x=>x.pessoas,x=>x.contatados+' contatados · '+(novo?x.direto+' direto · '+(x.pendentes?x.pendentes+' para chamar · ':''):'')+x.matriculas+' pelo CRM')+'</section>'+
       '<section class="cc-p-card"><h4>Resultado dos contatos</h4>'+barras(res,x=>rot(x.s),x=>x.n)+'</section></div>';
   }catch(e){el.querySelector('.cc-muted').textContent='Não consegui carregar o painel: '+e.message;}
 }
@@ -442,7 +490,7 @@ async function equipe(per){
     }
     if(tk!==cc.eqTk)return;
     cc.time=lista;
-    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th>Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th title="Saíram da lista: sem interesse, número inexistente, lista negra, curso não ofertado ou não concluiu o ensino médio">Atendidos</th><th>Matrículas</th></tr></thead><tbody>'+
+    el.querySelector('.cc-muted').outerHTML=cc.time.length?'<p class="cc-p-legenda">'+NOMES_PER[cc.ePer]+'. Clique no nome para ver o que a pessoa fez.</p><div class="tw"><table class="pt cc-eq"><thead><tr><th>Consultor</th><th>Contatos</th><th title="Conversando e aguardando resposta">Conversando</th><th>Sem resposta</th><th>Retornos marcados</th><th>Convalidação</th><th title="Saíram da lista: sem interesse, número inexistente, lista negra, curso não ofertado ou não concluiu o ensino médio">Atendidos</th><th>Matrículas</th></tr></thead><tbody>'+
       cc.time.map((t,i)=>'<tr><td><button type="button" class="cc-link cc-eq-nome" onclick="ccEquipeVer('+i+')">'+esc(t.name||'Sem nome')+'</button><span class="cc-sub">'+t.pessoas+' pessoas</span></td><td><strong>'+t.contatos+'</strong></td><td>'+t.conversando+'</td><td>'+t.nao_atendeu+'</td><td>'+t.retornos+'</td><td>'+t.convalidacao+'</td><td>'+t.encerrados+'</td><td><strong>'+t.matriculas+'</strong>'+(t.aguardando?'<span class="cc-sub">+'+t.aguardando+' aguardando</span>':'')+'</td></tr>').join('')+'</tbody></table></div><div id="cc-eq-det"></div>':'<p class="cc-p-legenda">Ninguém registrou contato neste período.</p>';
   }catch(e){if(tk!==cc.eqTk)return;const m=el.querySelector('.cc-muted');if(m)m.textContent='Não consegui carregar a equipe: '+e.message;}
 }
@@ -459,7 +507,7 @@ window.ccEquipeVer=async function(i){
 // filtro único do menu (30/11/2026): redesenha o que estiver na tela
 window.ccFG=function(){try{
   const f=counts().fila;window.AREAS_badge?.('crm',f,f+' pessoas para chamar hoje');
-  if($('dialog')?.open){cc.page=0;render();if(cc.modo==='painel')painel();if(cc.modo==='equipe')equipe();}
+  if($('dialog')?.open){cc.page=0;render();contatosHoje();if(cc.modo==='painel')painel();if(cc.modo==='equipe')equipe();}
 }catch{}};
 window.ccAutores=()=>cc.rows.map(r=>r.author).filter(Boolean);
 })();

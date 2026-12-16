@@ -7,7 +7,7 @@ const br=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 let dados=null,carregando=false,aberto=null,ultimo=0;
 const camp=()=>{try{return snapshot?.campaign?.id;}catch{return null;}};
 const semConsultor=s=>/^sistema/i.test(s||'');
-const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const hoje=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(new Date());
 const menos=(t,n)=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);};
 const perAtual=()=>document.querySelector('#cc-painel .cc-per [aria-pressed="true"]')?.dataset.p||'mes';
 function faixa(){const k=perAtual(),t=hoje();if(k==='hoje')return [t,t,'hoje'];if(k==='7')return [menos(t,6),t,'nos últimos 7 dias'];if(k==='mes')return [t.slice(0,8)+'01',t,'neste mês'];return ['0000',t,'no semestre'];}
@@ -16,11 +16,13 @@ const grupo=r=>r.colab||(semConsultor(r.seller)?'Pelo site ou app (sem consultor
 async function carrega(){
   if(carregando||Date.now()-ultimo<60000&&dados)return;carregando=true;
   const {data,error}=await db.rpc('crm_matriculas',{p_campaign:camp()});carregando=false;ultimo=Date.now();
-  dados=error?{erro:error.message}:data||[];desenha();equipeCols();
+  dados=error?{erro:error.message}:data||[];desenha();equipeCols();window.ccMatPronta?.();
 }
-function lista(){
+// usado pela aba "Matrículas feitas" e pelo Meu dia do CRM: semestre todo, no filtro "Mostrando"
+window.CMATR={pronto:()=>Array.isArray(dados),lista:()=>lista(['0000',hoje()]),carrega,abre:(i,n)=>abre(i,n)};
+function lista(per){
   if(!Array.isArray(dados))return [];
-  const fg=window.FG||{};const [de,ate]=faixa();let l=dados.filter(r=>!r.cancelled&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate);
+  const fg=window.FG||{};const [de,ate]=per||faixa();let l=dados.filter(r=>!r.cancelled&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate);
   if(fg.polo)l=l.filter(r=>r.polo_id===fg.polo);
   if(fg.colab&&FG.mesmo)l=l.filter(r=>FG.mesmo(grupo(r),fg.colab));
   return l;
@@ -48,8 +50,10 @@ function det(rs){
   const bloco=(t,xs,cls)=>'<div class="cm-bloco"><h5 class="'+cls+'">'+t+' ('+xs.length+')</h5>'+(xs.length?xs.map(r=>'<button type="button" class="cm-pessoa" data-insc="'+e(r.inscription_id)+'" data-nome="'+e(r.name)+'"><strong>'+e(r.name)+'</strong><small>'+e(r.course||'')+' · matrícula '+br(r.enrolled_on)+(r.paid?' · pagou '+br(r.paid_on):'')+(r.atendeu_crm?' · atendido no CRM por '+e(r.atendeu_crm):'')+'</small><span class="cm-abrir">Abrir no acompanhamento →</span></button>').join(''):'<p class="cc-muted">Ninguém.</p>')+'</div>';
   return '<div class="cm-det">'+bloco('Ainda não pagaram',rs.filter(r=>!r.paid),'cm-t-np')+bloco('Pagaram',rs.filter(r=>r.paid),'cm-t-pg')+'</div>';
 }
-function kpi(l){const pn=document.getElementById('cc-painel');if(!pn)return;const k=pn.querySelector('.cc-kpis .cc-kpi');if(k){const p=l.filter(r=>r.paid).length;k.querySelector('strong').textContent=l.length;k.querySelector('span').textContent=l.length===1?'matrícula pelo CRM':'matrículas pelo CRM';const sm=k.querySelector('small');if(sm)sm.textContent=p+(p===1?' paga':' pagas')+' · '+(l.length-p)+' sem pagar';k.dataset.cm='1';}
-  pn.querySelectorAll('.cc-p-card h4').forEach(h=>{if(/Ranking de matrículas/.test(h.textContent))h.closest('.cc-p-card').hidden=true;});}
+function kpi(l){const pn=document.getElementById('cc-painel');if(!pn)return;const k=pn.querySelector('.cc-kpis .cc-kpi');
+  // colaborador: o número grande é do polo; aqui entra só a parte dele
+  if(k&&currentProfile?.role!=='admin'){if(!k.dataset.cm){k.dataset.cm='1';const sm=k.querySelector('small');if(sm)sm.textContent+=' · '+l.length+(l.length===1?' sua':' suas');}}
+  else if(k){const p=l.filter(r=>r.paid).length;k.querySelector('strong').textContent=l.length;k.querySelector('span').textContent=l.length===1?'matrícula pelo CRM':'matrículas pelo CRM';const sm=k.querySelector('small');if(sm)sm.textContent=p+(p===1?' paga':' pagas')+' · '+(l.length-p)+' sem pagar';k.dataset.cm='1';}}
 // abre a ficha do aluno no acompanhamento
 async function abre(insc,nome){
   try{
@@ -68,15 +72,23 @@ function equipeCols(){
   const tb=document.querySelector('#cc-equipe table.cc-eq');if(!tb||tb.dataset.cm||!Array.isArray(dados))return;
   tb.dataset.cm='1';
   const [de,ate]=faixaEq(),pol=window.FG?.polo;
-  const l=dados.filter(r=>!r.cancelled&&r.colab&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate&&(!pol||r.polo_id===pol));
+  const cb=window.FG?.colab,vistos=new Set();
+  const l=dados.filter(r=>!r.cancelled&&(!cb||FG.mesmo(grupo(r),cb))&&String(r.enrolled_on||'').slice(0,10)>=de&&String(r.enrolled_on||'').slice(0,10)<=ate&&(!pol||r.polo_id===pol));
   const ths=tb.querySelectorAll('thead th'),ult=ths[ths.length-1];
   ult.textContent='Matrículas';ult.title='Pessoas que passaram pelo CRM e este consultor matriculou no portal';
   const thp=document.createElement('th');thp.textContent='Pagas';ult.after(thp);
   tb.querySelectorAll('tbody tr').forEach(tr=>{
     const nome=nn(tr.querySelector('.cc-eq-nome')?.textContent),rs=l.filter(r=>nn(r.colab)===nome),p=rs.filter(r=>r.paid).length;
     const tds=tr.querySelectorAll('td'),td=tds[tds.length-1];td.innerHTML='<strong>'+rs.length+'</strong>';
-    const tp=document.createElement('td');tp.innerHTML='<strong class="cm-eq-pg">'+p+'</strong>'+(rs.length-p?'<span class="cc-sub">'+(rs.length-p)+' sem pagar</span>':'');td.after(tp);
+    const tp=document.createElement('td');tp.innerHTML='<strong class="cm-eq-pg">'+p+'</strong>'+(rs.length-p?'<span class="cc-sub">'+(rs.length-p)+' sem pagar</span>':'');td.after(tp);rs.forEach(r=>vistos.add(r));
   });
+  // quem matriculou no portal sem registrar contato no período, site/app e o total: assim a Equipe fecha com o Painel
+  const resto=l.filter(r=>!vistos.has(r)),n0=ths.length-2,vazias='<td></td>'.repeat(n0);
+  if(resto.length){const p=resto.filter(r=>r.paid).length,g={};resto.forEach(r=>g[grupo(r)]=(g[grupo(r)]||0)+1);
+    tb.querySelector('tbody').insertAdjacentHTML('beforeend','<tr class="cm-eq-resto"><td>Matriculados por outras pessoas<span class="cc-sub">'+e(Object.entries(g).map(x=>x[0]+': '+x[1]).join(' · '))+'</span></td>'+vazias+'<td><strong>'+resto.length+'</strong></td><td><strong class="cm-eq-pg">'+p+'</strong>'+(resto.length-p?'<span class="cc-sub">'+(resto.length-p)+' sem pagar</span>':'')+'</td></tr>');}
+  const soma=i=>[...tb.querySelectorAll('tbody tr')].reduce((a,tr)=>a+(parseInt(tr.children[i]?.textContent,10)||0),0);
+  let tot='';for(let i=1;i<=n0;i++)tot+='<td><strong>'+soma(i)+'</strong></td>';
+  tb.insertAdjacentHTML('beforeend','<tfoot><tr><td><strong>Total</strong></td>'+tot+'<td><strong>'+l.length+'</strong></td><td><strong>'+l.filter(r=>r.paid).length+'</strong></td></tr></tfoot>');
 }
 new MutationObserver(()=>{const tb=document.querySelector('#cc-equipe table.cc-eq');if(!tb||tb.dataset.cm)return;if(Array.isArray(dados))equipeCols();else carrega().then?.(equipeCols);}).observe(document.body,{childList:true,subtree:true});
 // coloca o bloco no Painel do CRM sempre que ele é desenhado

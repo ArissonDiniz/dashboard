@@ -25,16 +25,24 @@ postSaleMatch=function(r,key,t){
   if(key==='welcome_sched')return s.welcome==='Agendada';
   if(key==='rec_check')return s.welcome==='Agendada'&&!!s.reception&&s.reception<=t;
   if(key==='atendidos')return !!s.lastContact;
+  if(key==='conval')return s.status==='Aguardando convalidação';
+  // não pagou, já teve contato e nada o traz de volta para o Meu dia
+  if(key==='sem_retorno')return !Core.paid(r)&&!!s.lastContact&&!s.nextContact&&!s.promised&&!['Contato inexistente','Aluno ProUni ou com bolsa 100%'].includes(s.status)&&tipoAluno(r)!=='prouni'&&!postSaleMatch(r,'welcome',t)&&!(s.welcome==='Agendada'&&s.reception);
   return _psm(r,key,t);
 };
+// as duas listas novas filtram aqui (valem para a campanha toda)
+const NOVAS=['conval','sem_retorno'];
+const _cm=crmMatches;
+crmMatches=function(r,type,range,mode){const p=$c('priority').value;if(!NOVAS.includes(p))return _cm(r,type,range,mode);return _cm(r,type,{from:null,to:null},mode)&&postSaleMatch(r,p,hoje());};
+for(const [v,n] of [['conval','Aguardando convalidação'],['sem_retorno','Sem pagar e sem retorno marcado']])if(!$c('priority').querySelector('option[value="'+v+'"]'))$c('priority').add(new Option(n,v));
 if(typeof FILA_ACOMP!=='undefined'&&!FILA_ACOMP.some(x=>x[0]==='rec_check'))FILA_ACOMP.splice(4,0,['rec_check','Recepções para confirmar','o aluno veio ao polo?',false]);
 
-const VIEWS={total:['total',''],welcome:['ativos','welcome'],welcome_sched:['ativos','welcome_sched'],naoPaga:['naoPaga',''],paga:['paga',''],atendidos:['total','atendidos'],cancel:['cancel','']};
+const VIEWS={total:['total',''],welcome:['ativos','welcome'],welcome_sched:['ativos','welcome_sched'],naoPaga:['naoPaga',''],paga:['paga',''],atendidos:['total','atendidos'],conval:['total','conval'],sem_retorno:['naoPaga','sem_retorno'],cancel:['cancel','']};
 crmView=function(key){
   if(crm.edit){cancelEditCRM();if(crm.edit)return;}
   const [pay,pri]=VIEWS[key]||VIEWS.total;
-  if(key!=='cancel'&&$c('status').value==='Cancelado')$c('status').value='';
-  $c('payment').value=pay;$c('priority').value=pri;['academic','credit','due'].forEach(id=>$c(id).value='');
+  if(key!=='cancel'&&$c('status').value==='Cancelado'||NOVAS.includes(key))$c('status').value='';
+  $c('payment').value=pay;$c('priority').value=pri;if(NOVAS.includes(key))$c('period').value='all';['academic','credit','due'].forEach(id=>$c(id).value='');
   if(key==='cancel')$c('period').value='all';
   filterCRM();
 };
@@ -44,6 +52,26 @@ syncCRMView=function(){
   const pri=$c('priority').value,pay=$c('payment').value;
   const atual=Object.keys(VIEWS).find(k=>VIEWS[k][1]===pri&&(pri||VIEWS[k][0]===pay))||'';
   document.querySelectorAll('[data-view]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.view===atual)));
+  contaAbas();
+};
+// número em cada aba (segue o polo e o colaborador escolhidos em "Mostrando")
+function contaAbas(){
+  if($c('priority').value==='minhas')return;
+  const t=hoje(),tudo={from:null,to:null},polo=$c('polo').value,ok=r=>scope(r)&&(polo==='TODOS'||getPoloKey(r)===polo)&&(!window.FG||FG.okAcomp(r));
+  const rows=rawRows.filter(ok),canc=[...rawRows,...missingRows].filter(ok);
+  document.querySelectorAll('#crm-dialog .crm-tabs [data-view]').forEach(b=>{
+    const v=VIEWS[b.dataset.view];if(!v)return;
+    const n=(v[0]==='cancel'?canc:rows).filter(r=>_cm(r,v[0],tudo,filterMode())&&(!v[1]||postSaleMatch(r,v[1],t))).length;
+    let k=b.querySelector('b');if(!k){k=document.createElement('b');b.append(k);}if(k.textContent!==String(n))k.textContent=n;
+  });
+}
+// Meu dia: aluno que está em dois grupos (ex.: retorno de hoje e recepção pendente) conta uma vez só
+const _dia=renderMeuDia;
+renderMeuDia=function(){
+  const h=DIA.html;
+  DIA.html=o=>{const t=hoje(),n=linhasDoDia().filter(r=>FILA_ACOMP.some(([k])=>postSaleMatch(r,k,t))).length,f=linhasDoDia(true).filter(r=>crmState(r).lastContact===t).length;
+    return h.call(DIA,{...o,n,unidade:n===1?'aluno para atender hoje':'alunos para atender hoje',pct:n+f?Math.round(f*100/(n+f)):100});};
+  try{return _dia.apply(this,arguments);}finally{DIA.html=h;}
 };
 
 // ---------- coluna Situação: recepção e cancelamento ----------
