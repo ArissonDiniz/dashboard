@@ -280,10 +280,8 @@ function finishLoad(){
   // Restaurar polo se ainda existir
   if([...selPolo.options].some(o=>o.value===prevPolo))selPolo.value=prevPolo;
 
-  document.getElementById('hero-sec').style.display='block';
-
-  document.getElementById('filters').style.display='flex';
   showContent();renderAll();
+  if(!avisosDeEntrada)return; // atualização automática não repete os avisos do canto
   // Toasts iniciais
   setTimeout(()=>{
     if(!dashboardSession)return;
@@ -501,8 +499,9 @@ function renderCursos(rows){
 
 // ══════ UI ══════
 function showLoading(){['content','filters','hero-sec','proj-bar'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});document.getElementById('loading').style.display='flex';}
-function hideLoading(){document.getElementById('loading').style.display='none'}
-function showContent(){hideLoading();document.getElementById('content').style.display='block'}
+let segurando=0,avisosDeEntrada=true; // enquanto os dados chegam, a tela espera para ser desenhada uma vez só (fim do arquivo)
+function hideLoading(){if(segurando)return;document.getElementById('loading').style.display='none'}
+function showContent(){if(segurando)return;hideLoading();for(const [id,d] of [['hero-sec','block'],['filters','flex'],['content','block']])document.getElementById(id).style.display=d;}
 
 // ══════ BOOT ══════
 // Listener para cliques nos KPIs
@@ -596,10 +595,12 @@ function stateFromDB(s){return s?{welcome:s.welcome_status||'Pendente',outcome:s
 async function fetchData(){
  if(dataBusy||typeof crm!=='undefined'&&crm.saving)return;
  if(typeof crm!=='undefined'&&crm.dirty&&!(await caixa('Descartar alterações não salvas e atualizar?',{titulo:'Alterações não salvas',ok:'Descartar',cancelar:'Continuar editando',perigo:true}))){document.getElementById('f-campaign').value=snapshot.campaign.id;return;}
- const epoch=authEpoch;dataBusy=true;document.getElementById('crm-dialog').inert=true;showLoading();
+ const epoch=authEpoch;dataBusy=true;document.getElementById('crm-dialog').inert=true;let semConexao=false;
+ // tela de carregamento só ao entrar ou trocar de semestre; na atualização automática os números continuam na tela
+ avisosDeEntrada=!snapshot||snapshot.campaign.id!==document.getElementById('f-campaign').value;if(avisosDeEntrada)showLoading();
  try{
  const campaign=document.getElementById('f-campaign').value||APP_CONFIG.campaign;
- const {data,error}=await db.rpc('dashboard_snapshot',{p_campaign:campaign});if(epoch!==authEpoch)return;if(error)throw error;if(!data.campaign)throw Error('Campanha não encontrada.');
+ const {data,error,status}=await db.rpc('dashboard_snapshot',{p_campaign:campaign});if(epoch!==authEpoch)return;if(error){semConexao=status===0||status>=500;throw error;}if(!data.campaign)throw Error('Campanha não encontrada.');
  snapshot=data;currentProfile=data.profile;document.getElementById('admin-button').hidden=currentProfile.role!=='admin';
  Object.keys(METAS).forEach(k=>delete METAS[k]);Object.keys(POLO_CFG).forEach(k=>delete POLO_CFG[k]);Object.keys(POLO_REG).forEach(k=>delete POLO_REG[k]);
  data.polos.forEach(p=>{POLO_CFG[p.name]={k:p.short_name,r:p.region};POLO_REG[p.short_name]=p.region;METAS[p.short_name]=data.goals.find(g=>g.polo_id===p.id)?.target||0;});
@@ -616,6 +617,9 @@ async function fetchData(){
  document.getElementById('load-error').hidden=true;document.getElementById('load-retry').hidden=true;
  if(typeof crm!=='undefined'&&crm.open){crm.dirty=false;crm.edit=null;crm.historyToken++;drawCRM();}
  }catch(e){
+ if(epoch!==authEpoch)return;
+ // internet caiu ou servidor fora: mantém o que já está na tela; a conferência de cada minuto tenta de novo
+ if(semConexao&&snapshot){document.getElementById('f-campaign').value=snapshot.campaign.id;updateNotice.error=true;renderUpdateNotice();return;}
  // Authorization errors clear cached student data rather than retaining an old view.
  clearPrivateUI();authMessage('Não foi possível carregar os dados: '+e.message+'. Entre novamente ou consulte o administrador.');
  }finally{dataBusy=false;document.getElementById('crm-dialog').inert=false;hideLoading();}
@@ -1288,7 +1292,7 @@ drawAdmin=function(){
 window.modoMeta='tiers';
 const metaUnica=()=>window.modoMeta==='single';
 async function carregarModoMeta(){
- try{const {data}=await db.from('campaign_settings').select('goal_mode').eq('campaign_id',snapshot.campaign.id).maybeSingle();window.modoMeta=data?.goal_mode||'tiers';}catch(e){window.modoMeta='tiers';}
+ try{const {data,error}=await db.from('campaign_settings').select('goal_mode').eq('campaign_id',snapshot.campaign.id).maybeSingle();if(error)return;window.modoMeta=data?.goal_mode||'tiers';}catch(e){window.modoMeta='tiers';}
  document.documentElement.classList.toggle('meta-unica',metaUnica());
 }
 const _goalTiersV3=goalTiers;
@@ -1672,4 +1676,22 @@ saveCRM=async function(){
  if(outcome==='Prometeu pagamento'&&v('promised')&&next&&next>v('promised'))av.push('O próximo contato ('+br(next)+') é depois da data prometida ('+br(v('promised'))+'). O normal é retornar até o dia da promessa.');
  if(av.length&&!(await caixa('• '+av.join('\n• '),{titulo:'Antes de salvar, confira',ok:'Está certo, salvar',cancelar:'Voltar e corrigir'})))return;
  crm._conferido=true;try{return await _saveCRMAvisos();}finally{crm._conferido=false;}
+};
+
+
+// ══════ SEM PISCAR (16/12/2026): uma atualização desenha a tela uma vez só ══════
+// Antes cada dado novo escondia a tela inteira e redesenhava tudo 4 vezes.
+let desenhoPendente=false,ultimoDesenho=null;
+const filtrosNaTela=()=>['f-polo','f-regiao','f-period','f-mode','f-from','f-to'].map(i=>document.getElementById(i)?.value).join('|');
+const _renderAllSP=renderAll;
+renderAll=function(...a){
+ if(segurando){desenhoPendente=true;return;}
+ ultimoDesenho={snap:snapshot,filtros:filtrosNaTela()};return _renderAllSP.apply(this,a);
+};
+window.painelJaDesenhado=()=>!!ultimoDesenho&&ultimoDesenho.snap===snapshot&&ultimoDesenho.filtros===filtrosNaTela();
+const _fetchDataSP=fetchData;
+fetchData=async function(...a){
+ segurando++;
+ try{return await _fetchDataSP.apply(this,a);}
+ finally{if(!--segurando){hideLoading();if(snapshot){showContent();if(desenhoPendente)renderAll();}desenhoPendente=false;}}
 };
