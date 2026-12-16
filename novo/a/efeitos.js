@@ -1,4 +1,4 @@
-// Efeitos visuais (29/11/2026): barras crescendo na entrada e skeleton no carregamento.
+// Efeitos visuais (29/11/2026): números contando e barras crescendo na entrada e skeleton no carregamento.
 // Tudo respeita "reduzir movimento" do computador.
 (function(){
 'use strict';
@@ -39,8 +39,36 @@ ligarFicha();
 // ── botão confirma ao salvar ──
 document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.ficha-copia');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
 
-// Tirados em 16/12/2026 a pedido do Arisson: blocos surgindo ao rolar e números contando do zero.
-// O bloco aparecia, sumia e voltava, e o número mostrava valor falso por um instante. Não recolocar.
+// ── números contando: uma única vez, na abertura do painel (16/12/2026, pedido do Arisson) ──
+// Só na tela que abriu e só no que está à vista. Terminou, desliga: atualizações, filtros e rolagem mostram o número direto.
+// Blocos surgindo ao rolar continuam fora (apareciam, sumiam e voltavam).
+(function contarNaAbertura(){
+  if(calmo)return;
+  const raiz={'#crm':'#cc-meudia','#acompanhamento':'#crm-meudia'}[location.hash]||'#app-shell';
+  const NUM='.hs-v,.kpi-v,.kx-item strong,.dia-grande strong,.dia-pn,.corrida-num strong,.pc-resumo strong',DUR=700;
+  const aVista=()=>{const r=document.querySelector(raiz);if(!r||!r.offsetParent&&raiz!=='#app-shell')return [];
+    return [...r.querySelectorAll(NUM)].filter(el=>{if(raiz==='#app-shell'&&el.closest('dialog'))return false;const q=el.getBoundingClientRect();return q.height&&q.top<innerHeight&&q.bottom>0;});};
+  let fim=false,contando=false,atual=0;
+  const passo=(p)=>{atual=p;const e=1-Math.pow(1-p,3);
+    for(const el of aVista()){
+      // a tela pode redesenhar no meio: o valor certo é sempre o último que o painel escreveu
+      if(el._cnt===undefined||el.textContent!==el._cnt){el._cert=el.textContent;el._cnt=el.textContent;}
+      const m=el._cert.match(/^(\s*)(\d[\d.]*)([^]*)$/);if(!m||el.children.length||/^\/\d|:/.test(m[3]))continue; // data e hora não contam
+      const n=parseInt(m[2].replace(/\./g,''),10);if(!n||n>99999)continue;
+      const v=Math.round(n*e);el._cnt=p>=1?el._cert:m[1]+(m[2].includes('.')?v.toLocaleString('pt-BR'):v)+m[3];if(el.textContent!==el._cnt)el.textContent=el._cnt;
+    }};
+  const acabar=()=>{if(fim)return;fim=true;obs.disconnect();document.querySelectorAll(NUM).forEach(el=>{if(el._cnt!==undefined&&el.textContent===el._cnt)el.textContent=el._cert;});};
+  const obs=new MutationObserver(()=>contando?passo(atual):comecar());
+  function comecar(){
+    if(!aVista().length)return;
+    if(document.hidden){obs.disconnect();return;} // aba em segundo plano: mostra o número direto
+    contando=true;const t0=performance.now();passo(0); // se a tela redesenhar no meio, o observador refaz antes de aparecer
+    const q=t=>{if(fim)return;const p=Math.min(1,Math.max(0,(t-t0)/DUR));passo(p);if(p<1)requestAnimationFrame(q);else acabar();};
+    requestAnimationFrame(q);setTimeout(acabar,DUR+400);
+  }
+  obs.observe(H,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden','open','class']});
+  setTimeout(()=>obs.disconnect(),60000);comecar();
+})();
 
 // ── barra de leitura no topo e botão "voltar ao topo" ──
 const barra=document.createElement('div');barra.className='ef-progresso';barra.setAttribute('aria-hidden','true');
