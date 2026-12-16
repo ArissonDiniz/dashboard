@@ -23,10 +23,11 @@ const conversa=r=>r.status==='Conversando'||r.status==='Aguardando resposta';
 const cc={rows:[],view:'inscrito',page:0,edit:null,saving:false,loading:false,campaign:null};
 const $=id=>document.getElementById('cc-'+id);
 
-function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(new Date());}
+const fDia=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}); // um só: criar a cada chamada deixava a lista lenta
+function today(){return fDia.format(new Date());}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
 // data com hora vem do banco em outro fuso: converte para o dia do Acre (contato às 20h contava no dia seguinte)
-function dia(ts){const s=String(ts||'');if(s.length<=10)return s;const d=new Date(s);return isNaN(d)?s.slice(0,10):new Intl.DateTimeFormat('en-CA',{timeZone:'America/Rio_Branco'}).format(d);}
+function dia(ts){const s=String(ts||'');if(s.length<=10)return s;const d=new Date(s);return isNaN(d)?s.slice(0,10):fDia.format(d);}
 function br(d){if(!d)return '';const s=dia(d).split('-');return s[2]+'/'+s[1]+'/'+s[0];}
 const dm=d=>br(d).slice(0,5);
 function dias(ts){if(!ts)return null;const a=new Date(dia(ts)+'T12:00:00Z'),b=new Date(today()+'T12:00:00Z');return Math.max(0,Math.round((b-a)/864e5));}
@@ -114,20 +115,35 @@ function waLink(r){return r.mobile?'https://wa.me/55'+r.mobile+'?text='+encodeUR
 
 // ---------- carregar ----------
 async function load(silent){
-  if(cc.loading)return;cc.loading=true;
+  if(cc.loading){cc.denovo=true;return;}cc.loading=true;
   if(!silent)msg('Carregando...');
+  const g=cc.gravou||0;
   try{
     cc.campaign=document.getElementById('f-campaign')?.value||APP_CONFIG.campaign;
     const [{data,error},sum,lk]=await Promise.all([db.rpc('crm_list',{p_campaign:cc.campaign}),db.rpc('crm_summary',{p_campaign:cc.campaign}),db.rpc('crm_locks_of',{p_campaign:cc.campaign}),CCMSG.carregar(),carregaOrigens(cc.campaign)]);
     if(error)throw error;
+    // alguém salvou enquanto a lista vinha: ela já está velha, busca outra
+    if(g!==(cc.gravou||0)){cc.denovo=true;return;}
     cc.sum=sum.data||null;cc.locks=lk.data||{};
     novidades(data||[]);
-    cc.rows=data||[];
+    cc.rows=encaixaFicha(data||[]);
     if(!cc.started){cc.started=true;cc.view=cc.rows.some(r=>inView(r,'quente'))?'quente':'fila';}
     fillSelects();render();contatosHoje(true);window.CMATR?.carrega();if(!silent)msg('');
   }catch(e){msg('Não foi possível carregar o CRM: '+e.message,'erro');}
-  finally{cc.loading=false;}
+  finally{cc.loading=false;if(cc.denovo){cc.denovo=false;load(true);}}
 }
+// lista nova chegou com uma ficha aberta: não mexe no que a pessoa está escrevendo.
+// Se um colega atendeu essa mesma pessoa e nada foi preenchido ainda, mostra a ficha atualizada.
+function encaixaFicha(lista){
+  const r=cc.edit;if(!r)return lista;
+  const i=lista.findIndex(x=>x.pkey===r.pkey);if(i<0)return lista;
+  const n=lista[i];
+  if(!cc.saving&&!fichaMexida()&&(n.version!==r.version||n.fkey!==r.fkey)){cc.edit=n;setTimeout(()=>{if(cc.edit===n)pintaFicha(n);},0);}
+  else lista[i]=r;
+  return lista;
+}
+function fichaMexida(){const r=cc.edit,n=$('note'),t=$('wa-txt'),v=document.querySelector('.cc-versoes [aria-pressed=true]');
+  return !!((n&&n.value.trim())||document.querySelector('.cc-opt[aria-pressed=true]')||(t&&r&&t.value.trim()!==mensagem(r,v?+v.dataset.iv:undefined).trim())||document.querySelector('#cc-tels .tel-novo'));}
 function fillSelects(){
   const keep=(id,opts,first)=>{const s=$(id),v=s.value;s.innerHTML='<option value="">'+first+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join('');if(opts.some(o=>o[0]===v))s.value=v;};
   const polos=[...new Set(cc.rows.map(r=>r.polo_id))].map(id=>[id,poloNome(id)||id]).sort((a,b)=>a[1].localeCompare(b[1]));
@@ -332,9 +348,12 @@ window.ccOpen=async function(i){
   const r=cc.rows[i];if(!r)return;if(cc.edit&&cc.edit!==r&&!(await confirmLeave()))return;
   if(travado(r)&&!(await caixa(primeiro(cc.locks[r.pkey])+' está atendendo '+primeiro(r.name)+' agora. Se abrir, vocês podem chamar a mesma pessoa.',{titulo:'Em atendimento',ok:'Abrir mesmo assim',cancelar:'Deixar com '+primeiro(cc.locks[r.pkey])})))return;
   if(cc.edit&&cc.edit!==r)trava(cc.edit,false);
-  cc.edit=r;trava(r,true);const e=$('editor');e.innerHTML=ficha(r);e.hidden=false;e.scrollTop=0;e.querySelector('h3').setAttribute('tabindex','-1');e.querySelector('h3').focus();hist(r);
-  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;}});
+  cc.edit=r;trava(r,true);pintaFicha(r);
 };
+function pintaFicha(r){
+  const e=$('editor');e.innerHTML=ficha(r);e.hidden=false;e.scrollTop=0;e.querySelector('h3').setAttribute('tabindex','-1');e.querySelector('h3').focus();hist(r);
+  if(window.TEL)TEL.montar($('tels'),r.pkey,{principal:r.mobile,aoEscolher:n=>{if(cc.edit!==r)return;r._mob=n;}});
+}
 window.ccClose=async function(){if(!(await confirmLeave()))return;ccCloseEditor();};
 window.ccSemResposta=function(){const b=document.querySelector('#cc-editor .cc-opt[data-s="Não atendeu"]');if(!b)return;b.click();b.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('cc-note')?.focus();};
 window.ccOpened=function(i){/* abriu o WhatsApp pela lista: abre a ficha para registrar o resultado */setTimeout(()=>{if(cc.edit!==cc.rows[i])ccOpen(i);},300);};
@@ -363,9 +382,16 @@ window.ccSave=async function(s){
   (cc.feitos=cc.feitos||new Set()).add(r.pkey);
   cc.saving=true;document.querySelectorAll('.cc-opt,#cc-save').forEach(x=>x.disabled=true);$('edit-msg').textContent='Salvando...';
   try{
-    const {error}=await db.rpc('crm_save',{p_campaign:cc.campaign,p_pkey:r.pkey,p_status:s,p_next:next,p_note:note,p_version:r.fkey===r.pkey?r.version:0});
+    const pLk=db.rpc('crm_locks_of',{p_campaign:cc.campaign}).then(x=>x.data,()=>null); // quem os colegas estão atendendo agora
+    const {data,error}=await db.rpc('crm_save',{p_campaign:cc.campaign,p_pkey:r.pkey,p_status:s,p_next:next,p_note:note,p_version:r.fkey===r.pkey?r.version:0});
     if(error)throw error;
-    cc.saving=false;clearInterval(cc.hb);cc.edit=null;$('editor').hidden=true;$('editor').innerHTML='';await load(true);msg('Contato de '+primeiro(r.name)+' salvo ('+rot(s).toLowerCase()+').','ok');
+    cc.saving=false;clearInterval(cc.hb);cc.edit=null;$('editor').hidden=true;$('editor').innerHTML='';
+    // atualiza só esta pessoa na tela e já abre a próxima; a lista completa vem por trás (antes a ficha esperava a lista inteira)
+    const propria=r.fkey===r.pkey;
+    Object.assign(r,{status:s,next_contact:data?.next_contact||null,notes:note.trim()||r.notes,attempts:propria?(r.attempts||0)+1:1,last_contact:new Date().toISOString(),author:currentProfile?.name||r.author,version:propria?(r.version||0)+1:1,fkey:r.pkey});
+    if(s==='Lista negra')cc.rows=cc.rows.filter(x=>x.pkey!==r.pkey);
+    cc.gravou=(cc.gravou||0)+1;const lk=await Promise.race([pLk,new Promise(ok=>setTimeout(()=>ok(null),400))]);if(lk){delete lk[r.pkey];cc.locks=lk;}
+    render();setTimeout(()=>load(true),0);msg('Contato de '+primeiro(r.name)+' salvo ('+rot(s).toLowerCase()+').','ok');
     // nas listas gerais, só passa para quem é de hoje; não adianta quem está marcado para outro dia
     const livre=['agenda','conv','fim','mat'].includes(cc.view),prox=filtered().find(x=>!cc.feitos.has(x.pkey)&&!travado(x)&&(livre||(ativo(x)&&(conversa(x)||!x.status||due(x))))),j=prox?cc.rows.indexOf(prox):-1;
     if(j>=0)ccOpen(j);else msg('Contato de '+primeiro(r.name)+' salvo. Não há mais ninguém para chamar hoje nesta lista.','ok');

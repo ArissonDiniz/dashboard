@@ -56,10 +56,16 @@ function envolver(){
   for(const k of Object.keys(AREAS)){const d=document.getElementById(AREAS[k].dlg);if(d&&!d._area){d._area=1;
     d.addEventListener('close',()=>{if(d._ignora){d._ignora=false;return;}if(d.open)return;d.classList.remove('area-pagina');if(atual===k&&!trocando){atual='geral';marcar();history.replaceState(null,'',location.pathname+location.search);}});}}
 }
-// Esc fecha só a ficha aberta; nunca a área inteira
+// Esc fecha só a ficha aberta, esteja o cursor onde estiver; nunca a área inteira (16/12/2026)
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||atual==='geral')return;
-  if(atual==='crm'&&!(typeof cc!=='undefined'&&cc.edit)){e.stopImmediatePropagation();e.preventDefault();}
+  if(e.key!=='Escape'||atual==='geral'||e.defaultPrevented)return; // defaultPrevented: o calendário já usou a tecla
+  e.stopImmediatePropagation();
+  if(document.querySelector('dialog:modal'))return; // caixa de pergunta ou cadastro por cima: o navegador fecha só ela
+  e.preventDefault();
+  if(e.repeat)return;
+  const ed=document.getElementById(atual==='crm'?'cc-editor':'crm-editor');
+  if(atual==='crm'){if(ed&&!ed.hidden)window.ccClose();}
+  else if(ed&&!ed.hidden||typeof crm!=='undefined'&&crm.edit)cancelEditCRM();
 },true);
 
 // números no menu: calouros ainda sem o 1º pagamento

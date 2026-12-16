@@ -624,17 +624,28 @@ async function fetchData(){
  clearPrivateUI();authMessage('Não foi possível carregar os dados: '+e.message+'. Entre novamente ou consulte o administrador.');
  }finally{dataBusy=false;document.getElementById('crm-dialog').inert=false;hideLoading();}
 }
+// histórico do próximo aluno buscado junto com o salvamento: a ficha seguinte abre sem esperar
+let historicoAdiantado=null;
+function adiantarHistorico(key){
+ if(!key)return;const p=buscarHistorico(key);p.catch(()=>{});historicoAdiantado={key,p,em:Date.now()};
+}
 async function rpc(method,...args){
  if(method==='getHistory'){
- let all=[],offset=0;
- for(;;){const {data,error}=await db.from('contact_history').select('id,state').eq('campaign_id',snapshot.campaign.id).eq('inscription_id',args[0]).order('id',{ascending:false}).range(offset,offset+499);if(error)throw error;all.push(...data);if(data.length<500)break;offset+=500;}
- return all.map(e=>({state:stateFromDB(e.state)}));
+ const h=historicoAdiantado;historicoAdiantado=null;
+ if(h&&h.key===args[0]&&Date.now()-h.em<15000){try{return await h.p;}catch{}}
+ return buscarHistorico(args[0]);
  }
- if(method==='saveContact'){
- const v=args[0],{data,error}=await db.rpc('save_acompanhamento',{p_campaign:snapshot.campaign.id,p_key:v.key,p_version:v.version,p_request:v.requestId,p_status:v.draft.status,p_notes:v.draft.notes,p_last:v.draft.lastContact||null,p_next:v.draft.nextContact||null,p_welcome:v.draft.welcome,p_outcome:v.draft.outcome,p_promised:v.draft.promised||null,p_event:v.draft.event});
- if(error)throw error;return {...data,state:stateFromDB(data.state)};
- }
+ if(method==='saveContact')return salvarContato(args[0]);
  throw Error('Operação desconhecida.');
+}
+async function buscarHistorico(key){
+ let all=[],offset=0;
+ for(;;){const {data,error}=await db.from('contact_history').select('id,state').eq('campaign_id',snapshot.campaign.id).eq('inscription_id',key).order('id',{ascending:false}).range(offset,offset+499);if(error)throw error;all.push(...data);if(data.length<500)break;offset+=500;}
+ return all.map(e=>({state:stateFromDB(e.state)}));
+}
+async function salvarContato(v){
+ const {data,error}=await db.rpc('save_acompanhamento',{p_campaign:snapshot.campaign.id,p_key:v.key,p_version:v.version,p_request:v.requestId,p_status:v.draft.status,p_notes:v.draft.notes,p_last:v.draft.lastContact||null,p_next:v.draft.nextContact||null,p_welcome:v.draft.welcome,p_outcome:v.draft.outcome,p_promised:v.draft.promised||null,p_event:v.draft.event});
+ if(error)throw error;return {...data,state:stateFromDB(data.state)};
 }
 window.addEventListener('load',boot);
 window.addEventListener('pagehide',()=>{document.querySelectorAll('input[type=password]').forEach(e=>e.value='');});
@@ -837,6 +848,7 @@ async function saveCRM(){
   if(body!==crm.requestBody){crm.requestId=crypto.randomUUID();crm.requestBody=body;}
   crm.saving=true;crm.dirty=true;$c('form').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=true);messageCRM('Salvando...');
   try{
+    if(crm.irProximo){const p=crm.visible.indexOf(crm.edit);adiantarHistorico(p>=0?crm.visible[p+1]?._key:null);}
     const result=await rpc('saveContact',{...JSON.parse(body),requestId:crm.requestId});
     if(!result.ok){
       crmStates[crm.edit._key]=result.state;crm.conflict=result.state;
@@ -844,8 +856,8 @@ async function saveCRM(){
       messageCRM('Conflito detectado. Nenhuma alteração sua foi gravada.');
     }else{
       crmStates[crm.edit._key]=result.state;crm.editVersion=result.state.version;crm.dirty=false;crm.requestBody=null;if(typeof acceptLocalFollowup==='function')acceptLocalFollowup();
-      $c('conflict').innerHTML='';drawCRM(false);renderAll();const savedName=crm.edit.NOME,savedKey=crm.edit._key;crm.dirty=false;crm.edit=null;crm.historyToken++;$c('editor').hidden=true;
-      messageCRM('Atendimento de '+savedName+' salvo e compartilhado com a equipe.');proximoAluno(savedKey);
+      $c('conflict').innerHTML='';drawCRM(false);setTimeout(()=>{if(snapshot&&dashboardSession)renderAll();},400);const savedName=crm.edit.NOME,savedKey=crm.edit._key;crm.dirty=false;crm.edit=null;crm.historyToken++;$c('editor').hidden=true;
+      messageCRM('Atendimento de '+savedName+' salvo e compartilhado com a equipe.');crm.saving=false;proximoAluno(savedKey); // já salvou: sem isto a próxima ficha não abria
     }
   }catch(e){messageCRM('Não foi possível confirmar o salvamento: '+e.message+' Seu rascunho foi mantido. Tente salvar novamente.');}
   finally{crm.saving=false;if($c('form'))$c('form').querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=false);}
