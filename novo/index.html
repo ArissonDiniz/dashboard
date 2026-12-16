@@ -396,9 +396,11 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.4)}
 <link rel="stylesheet" href="../assets/dia.css?v=p43">
 <link rel="stylesheet" href="../assets/efeitos.css?v=p55">
 <link rel="stylesheet" href="../assets/avisos.css?v=7">
-<link rel="stylesheet" href="../assets/areas.css?v=p54">
-<link rel="stylesheet" href="../assets/crm-comercial.css?v=p47">
+<link rel="stylesheet" href="../assets/areas.css?v=p71">
+<link rel="stylesheet" href="../assets/crm-comercial.css?v=p71">
 <link rel="stylesheet" href="../assets/acomp-v4.css?v=6">
+<link rel="stylesheet" href="../assets/adm.css?v=1">
+<link rel="stylesheet" href="../assets/visual.css?v=1">
 </head>
 <body><section id="auth-screen"><aside class="auth-marca"><div class="marcas" role="img" aria-label="Rede AC Centro de Ensino e UNIASSELVI"><img class="m-rede" src="../assets/marca/rede-ac-centro.svg" alt=""><span class="divisa"></span><img class="m-uni" src="../assets/marca/uniasselvi-horizontal.svg" alt=""></div><div><h2>Painel de calouros</h2><p>Matrículas, primeira mensalidade e pós-venda dos polos do Acre, Rondônia e Amazonas.</p></div><small>Rede AC Centro de Ensino, polo parceiro UNIASSELVI</small></aside><div class="auth-card"><h1>Entrar</h1><p>Use o e-mail corporativo e a senha do painel.</p>
 <form id="login-form" onsubmit="login(event)"><label>E-mail corporativo<input id="login-email" type="email" autocomplete="username" required></label><label>Senha do painel<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="btn">Entrar</button><p class="auth-ajuda">Esqueceu a senha? Peça uma senha provisória ao administrador do painel.</p></form>
@@ -418,6 +420,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.4)}
     <button class="theme-btn" onclick="toggleTheme()" id="theme-btn"> Dark</button>
     <div class="live-wrap"><div class="live"></div><div class="live-tx">RELATÓRIO</div></div>
     <div class="badge">UNIASSELVI</div>
+    <div class="account-bar"><span id="session-label"></span><button class="btn btn-y btn-sm" onclick="openCRM('total',true)">Acompanhar alunos</button><button class="btn btn-y btn-sm cc-open" onclick="openCC()">CRM Comercial</button><button class="btn btn-gh btn-sm" id="admin-button" hidden onclick="openAdmin()">Administração</button><a class="btn btn-gh btn-sm" href="https://arissondiniz.github.io/DASHSREDEAC/">Menu de painéis</a><button class="btn btn-gh btn-sm" onclick="showPasswordChange()">Trocar senha</button><button class="btn btn-gh btn-sm" onclick="logout()">Sair</button></div>
   </div>
 </div>
 
@@ -430,24 +433,16 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.4)}
   </div>
 </div>
 
-<div class="wrap"><div id="update-notice" class="update-notice" role="status" hidden></div><div class="account-bar"><span id="session-label"></span><button class="btn btn-y btn-sm" onclick="openCRM('total',true)">Acompanhar alunos</button><button class="btn btn-y btn-sm cc-open" onclick="openCC()">CRM Comercial</button><button class="btn btn-gh btn-sm" id="admin-button" hidden onclick="openAdmin()">Administração</button><button class="btn btn-gh btn-sm" onclick="showPasswordChange()">Trocar senha</button><button class="btn btn-gh btn-sm" onclick="logout()">Sair</button></div>
+<div class="wrap"><div id="update-notice" class="update-notice" role="status" hidden></div>
 <!-- HERO -->
 <div class="hero" id="hero-sec" style="display:none">
   <div class="hero-top">
     <div><div class="hero-title"> Painel de Calouros</div>
     <div class="hero-polo" id="hero-polo"></div><div class="hero-sub" id="hero-sub">Monitoramento em tempo real</div></div>
     <div class="hero-actions">
-      <a href="https://arissondiniz.github.io/DASHSREDEAC/" class="btn btn-gh" style="text-decoration:none">Voltar ao menu</a>
       <button class="btn btn-gh" onclick="refreshData(event)">Atualizar dados</button>
     </div>
   </div>
-  <div class="hero-stats" id="hero-st"></div>
-</div>
-
-<!-- PROJEÇÃO -->
-
-
-<!-- FILTROS -->
 <div class="filter-wrap" id="filters" style="display:none">
   <label>Campanha <select id="f-campaign" onchange="fetchData()"></select></label><span class="fl"> Região</span>
   <select id="f-regiao" onchange="onRegiaoChange()">
@@ -478,6 +473,14 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.4)}
     <button class="btn btn-sm" onclick="renderAll()">Filtrar</button>
   </div>
 </div>
+  <div class="hero-stats" id="hero-st"></div>
+</div>
+
+<!-- PROJEÇÃO -->
+
+
+<!-- FILTROS -->
+
 
 <p class="context" id="filter-error" role="alert"></p><details class="period-help"><summary>Como funciona o período?</summary><label>Analisar <select id="f-mode" onchange="renderAll()"><option value="events">Movimentações no período</option><option value="cohort">Alunos matriculados no período</option></select></label><p class="context" id="metric-context"></p><p class="context" id="meta-context"></p></details><p id="load-error" hidden></p><button id="load-retry" hidden onclick="fetchData()">Tentar novamente</button>
 <!-- LOADING -->
@@ -604,19 +607,20 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.4)}
 
 <script src="../assets/avisos.js?v=1"></script>
 <script src="../assets/calendario.js?v=p43"></script>
-<script src="../assets/painel-marca-1.js?v=p64"></script>
+<script src="../assets/painel-marca-1.js?v=p71"></script>
 <script src="../assets/envio.js?v=4"></script>
-<script src="../assets/lp-admin.js?v=4"></script>
-<script src="../assets/crm-mensagens.js?v=p44"></script>
+<script src="../assets/lp-admin.js?v=5"></script>
+<script src="../assets/crm-mensagens.js?v=p45"></script>
 <script src="../assets/pos-mensagens.js?v=p49"></script>
 <script src="../assets/telefones.js?v=2"></script>
 <script src="../assets/acomp-v4.js?v=7"></script>
 <script src="../assets/acomp-minhas.js?v=1"></script>
 <script src="../assets/dia.js?v=p43"></script>
 <script src="../assets/efeitos.js?v=p55"></script><link rel="stylesheet" href="../assets/login.css?v=3"><script src="../assets/login.js?v=3"></script>
-<script src="../assets/crm-comercial.js?v=p70"></script>
+<script src="../assets/crm-comercial.js?v=p71"></script>
 <script src="../assets/crm-novos.js?v=2"></script>
 <script src="../assets/crm-matr.js?v=5"></script>
 <script src="../assets/filtro.js?v=6"></script>
-<script src="../assets/areas.js?v=p52"></script>
+<script src="../assets/adm.js?v=1"></script>
+<script src="../assets/areas.js?v=p71"></script>
 </body></html>

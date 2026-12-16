@@ -253,3 +253,9 @@
 /* abas do CRM alinhadas com o título em telas largas (29/11/2026) */
 #cc-dialog.area-pagina>.cc-modos{display:flex;width:fit-content;margin-left:max(0px,calc((100% - 1400px) / 2))!important;margin-right:auto!important}
 @media (max-width:700px){#cc-dialog.area-pagina>.cc-modos{width:auto}}
+
+/* o que a pessoa preencheu no formulário (16/12/2026) */
+.cc-form{padding:14px 16px;border:1px solid var(--br2);border-radius:12px;background:var(--branco)}
+.cc-form>p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0 0 10px;font-size:14.5px}
+.cc-form .cc-dados{margin:0}
+.cc-form-mais{margin-top:8px}.cc-form-mais summary{cursor:pointer;font-weight:600;min-height:32px}.cc-form-mais .cc-form{margin-top:8px}

@@ -1315,9 +1315,10 @@ const _renderMetaBarsV3=renderMetaBars;
 renderMetaBars=function(data){
  _renderMetaBarsV3(data);if(!metaUnica())return;
  const box=document.getElementById('meta-bars');if(!box)return;
- box.querySelectorAll('.corrida-selo').forEach(s=>{if(/Bateu a meta/.test(s.textContent))s.textContent='Bateu a meta';else if(/sem medalha/.test(s.textContent))s.textContent='Ainda não bateu';});
- box.querySelectorAll('.corrida-num').forEach(s=>{s.innerHTML=s.innerHTML.replace('do ouro','da meta');});
- box.querySelectorAll('.corrida-proximo').forEach(s=>{s.innerHTML=s.innerHTML.replace('para a meta meta','para a meta').replace('meta ouro','meta');});
+ box.querySelectorAll('.corrida-selo').forEach(s=>{if(/Bateu a meta/.test(s.textContent))s.textContent='Bateu a meta';else s.remove();});
+ box.querySelectorAll('.corrida-marca b,.corrida-zona').forEach(x=>x.remove());
+ box.querySelectorAll('.corrida-num').forEach(s=>{s.innerHTML=s.innerHTML.replace(/ \((\d+%) do ouro\)/,' <em>$1</em>');});
+ box.querySelectorAll('.corrida-proximo').forEach(s=>{s.innerHTML=s.innerHTML.replace(/ pagamentos? para a meta .*$/,'').replace('meta ouro','meta');});
  box.querySelectorAll('.corrida-chips').forEach(c=>c.remove());
 };
 const _renderHeroV3=renderHero;

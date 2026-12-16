@@ -50,11 +50,14 @@ function avisaPresas(){
   caixa((l.length===1?'1 pessoa está':l.length+' pessoas estão')+' em Conversando há mais de 2 dias sem nenhum registro novo'+(adm?' (contando a equipe toda)':'')+'. Se ela parou de responder, abra a ficha e marque "Mandei mensagem, sem resposta". Assim ela volta para a lista no dia certo e não fica presa.',{titulo:'Contatos presos em Conversando',ok:'Ver conversas',cancelar:'Depois'}).then(v=>{if(v)ccView('conversa');});
 }
 function closed(r){return CLOSED.includes(r.status);}
-function ativo(r){return !closed(r)&&r.status!=='Aguardando convalidação'&&r.status!=='Matrícula feita'&&!agendado(r);}
+// já estava no CRM e preencheu o formulário de novo (anúncio ou promotor), sem contato depois disso: volta para a fila
+function voltou(r){return !!cc.origens?.[r.pkey]?.voltou&&r.status!=='Matrícula feita';}
+function ativo(r){return voltou(r)||!closed(r)&&r.status!=='Aguardando convalidação'&&r.status!=='Matrícula feita'&&!agendado(r);}
 function travado(r){return !!cc.locks?.[r.pkey];}
 // novo: ainda sem contato e chegou há até 2 dias
-function quente(r){const d=dias(r.created);return !r.status&&d!==null&&d<=2;}
+function quente(r){if(voltou(r))return true;const d=dias(r.created);return !r.status&&d!==null&&d<=2;}
 function prioridade(r){
+  if(voltou(r))return 1;
   if(conversa(r))return 0;
   if(due(r)&&r.status==='Retornar em outra data')return 1;
   if(quente(r))return 2;
@@ -73,7 +76,7 @@ function inView(r,v){
   if(v==='conversa')return ativo(r)&&conversa(r)&&meu(r);
   if(v==='retorno')return ativo(r)&&!!r.status&&!conversa(r)&&due(r)&&meu(r);
   if(v==='semcontato')return ativo(r)&&!r.status&&!quente(r);
-  if(v==='fila')return ativo(r)&&!travado(r)&&(conversa(r)||!r.status||due(r))&&meu(r);
+  if(v==='fila')return ativo(r)&&!travado(r)&&(voltou(r)||(conversa(r)||!r.status||due(r))&&meu(r));
   if(v==='mat')return r.status==='Matrícula feita';
   if(v==='hoje')return ativo(r)&&!!r.status&&!conversa(r)&&due(r);
   if(v==='agenda')return r.status==='Retornar em outra data'&&!closed(r);
@@ -154,13 +157,14 @@ function fillSelects(){
 
 // ---------- avisos de inscrito/lead novo ----------
 function novidades(lista){
-  const vistos=cc.vistos;cc.vistos=new Set(lista.map(r=>r.pkey));
+  const marca=r=>r.pkey+(voltou(r)?'|'+cc.origens[r.pkey].chegadas[0].em:'');
+  const vistos=cc.vistos;cc.vistos=new Set(lista.map(marca));
   if(!vistos||cc.vistosCamp!==cc.campaign){cc.vistosCamp=cc.campaign;return;}
-  const novos=lista.filter(r=>!vistos.has(r.pkey)&&quente(r));
+  const novos=lista.filter(r=>!vistos.has(marca(r))&&quente(r));
   if(!novos.length)return;
   const ins=novos.filter(r=>r.kind==='inscrito'),lea=novos.filter(r=>r.kind==='lead');
   const abrir=r=>()=>{openCC();const go=()=>{const j=cc.rows.findIndex(x=>x.pkey===r.pkey);if(j>=0)ccOpen(j);};cc.loading?setTimeout(go,1500):go();};
-  if(novos.length<=2)novos.forEach(r=>aviso((r.kind==='inscrito'?'Novo inscrito: ':'Novo lead: ')+primeiro(r.name),[origemDe(r)?.curta,curso(r.course),poloNome(r.polo_id)].filter(Boolean).join(' · '),{tipo:'novo',tempo:15000,acao:{label:'Chamar agora',fn:abrir(r)}}));
+  if(novos.length<=2)novos.forEach(r=>aviso((voltou(r)?'Procurou de novo: ':r.kind==='inscrito'?'Novo inscrito: ':'Novo lead: ')+primeiro(r.name),[origemDe(r)?.curta,curso(r.course),poloNome(r.polo_id)].filter(Boolean).join(' · '),{tipo:'novo',tempo:15000,acao:{label:'Chamar agora',fn:abrir(r)}}));
   else aviso('Chegaram '+novos.length+' pessoas novas',(ins.length?ins.length+' inscritos':'')+(ins.length&&lea.length?' e ':'')+(lea.length?lea.length+' leads':'')+' para chamar.',{tipo:'novo',tempo:15000,acao:{label:'Ver os novos',fn:()=>{openCC();cc.view='quente';render();}}});
 }
 
@@ -235,6 +239,7 @@ window.ccComecar=function(){cc.view='fila';cc.feitos=new Set();$('ordem').value=
 function card(v,n,t,urg){return '<button type="button" class="meudia-item'+(urg?' meudia-urgente':'')+(cc.view===v?' meudia-ativo':'')+'" onclick="ccView(\''+v+'\')"><strong>'+n+'</strong><span>'+t+'</span></button>';}
 function tag(r){
   if(travado(r))return '<span class="cc-tag cc-lock">'+esc(primeiro(cc.locks[r.pkey]))+' está atendendo</span>';
+  if(voltou(r))return '<span class="cc-tag cc-hot-tag">Procurou de novo</span>';
   if(quente(r))return '<span class="cc-tag cc-hot-tag">'+(dias(r.created)===0?'Chegou hoje':'Novo')+'</span>';
   if(!r.status)return '<span class="cc-tag cc-s-new">Sem contato</span>';
   let t=r.status;if(r.status==='Retornar em outra data'&&r.next_contact)t='Retornar em '+br(r.next_contact);
@@ -246,7 +251,7 @@ function tag(r){
   return '<span class="cc-tag '+ST[r.status].cls+'">'+esc(t)+'</span>';
 }
 function row(r){
-  const i=cc.rows.indexOf(r),d=dias(r.created),cs=curso(r.course);
+  const i=cc.rows.indexOf(r),d=dias(voltou(r)?cc.origens[r.pkey].chegadas[0].em:r.created),cs=curso(r.course);
   const og=origemDe(r),sub=og?og.curta:(r.kind==='inscrito'?(r.offer||'Inscrito'):(r.origin||'Lead'));
   const wa=r.mobile?'<a class="btn btn-sm cc-wa" href="'+waLink(r)+'" target="_blank" rel="noopener noreferrer" onclick="ccOpened('+i+')" aria-label="Chamar '+esc(primeiro(r.name))+' no WhatsApp">WhatsApp</a>':'';
   return '<tr'+(quente(r)?' class="cc-hot"':'')+' onclick="if(!event.target.closest(\'a,button\'))ccOpen('+i+')"><td><strong>'+esc(nomeOk(r.name))+'</strong><span class="cc-sub">'+(r.kind==='inscrito'?'Inscrito':'Lead')+' · '+esc(sub)+'</span></td>'+
@@ -260,13 +265,24 @@ function row(r){
 cc.origens=cc.origens||{};
 async function carregaOrigens(camp){try{const {data}=await db.rpc('crm_origens',{p_campaign:camp});cc.origens=data||{};}catch{}}
 function origemDe(r){
-  const o=cc.origens[r.pkey]||(r.lead_key&&cc.origens[r.lead_key]);if(!o||o.source==='portal')return null;
+  let o=cc.origens[r.pkey]||(r.lead_key&&cc.origens[r.lead_key]);if(!o)return null;
+  if(o.chegadas?.length)o={...o.chegadas[0],source:o.chegadas[0].tipo,chegou_em:o.chegadas[0].em};
+  if(o.source==='portal')return null;
   const hora=o.chegou_em?' em '+br(o.chegou_em):'';
   if(o.source==='manual')return {curta:(o.canal||'Lançado pela equipe')+(o.lancado_por?' · '+primeiro(o.lancado_por):''),longa:(o.canal||'Lançado pela equipe')+' · lançado por '+(o.lancado_por||'colaborador')+hora+(o.obs?' · '+o.obs:'')};
   if(o.source==='lista')return {curta:'Lista · '+(o.canal&&o.canal!=='Lista'?o.canal:o.arquivo||''),longa:'Lista '+(o.canal&&o.canal!=='Lista'?'\u201c'+o.canal+'\u201d ':'')+'('+(o.arquivo||'arquivo')+') · importada por '+(o.lancado_por||'colaborador')+hora};
   if(o.source==='promotor'){const p=o.promotor||'promotor';return {curta:'Ação de rua · '+p,longa:'Ação de rua'+(o.acao?' \u201c'+o.acao+'\u201d':'')+' · promotor '+p+hora};}
   const partes=[o.campanha&&'campanha '+o.campanha,o.conjunto&&'conjunto '+o.conjunto,o.anuncio&&'anúncio '+o.anuncio,o.posicao&&String(o.posicao).replace(/_/g,' ')].filter(Boolean);
   return {curta:'Anúncio'+(o.anuncio?' · '+o.anuncio:''),longa:'Página do anúncio'+(partes.length?' · '+partes.join(' · '):' (sem etiqueta do anúncio)')+hora};
+}
+// tudo que a pessoa escreveu no formulário, uma caixa por envio
+function preenchido(r){
+  const l=(cc.origens[r.pkey]||cc.origens[r.lead_key])?.chegadas;if(!l?.length)return '';
+  const um=c=>{const hora=new Date(c.em).toLocaleString('pt-BR',{timeZone:'America/Rio_Branco',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const de=c.tipo==='promotor'?[['Promotor',c.promotor],['Ação',c.acao]]:[['Campanha',c.campanha],['Conjunto',c.conjunto],['Anúncio',c.anuncio],['Posição',c.posicao&&String(c.posicao).replace(/_/g,' ')]];
+    const dd=[['Nome',c.nome],['WhatsApp',fone(c.mobile)],['Curso',c.curso],['Polo escolhido',poloNome(c.polo_id)],...de].filter(x=>x[1]);
+    return '<div class="cc-form"><p><strong>'+(c.tipo==='promotor'?'Cadastrado por promotor na rua':'Formulário da página')+'</strong><span>'+hora+'</span></p><dl class="cc-dados">'+dd.map(d=>'<div><dt>'+d[0]+'</dt><dd>'+esc(d[1])+'</dd></div>').join('')+'</dl></div>';};
+  return '<h4>O que a pessoa preencheu</h4>'+um(l[0])+(l.length>1?'<details class="cc-form-mais"><summary>Ver '+(l.length===2?'o outro envio':'os outros '+(l.length-1)+' envios')+'</summary>'+l.slice(1).map(um).join('')+'</details>':'');
 }
 // ---------- ficha ----------
 function passo(r){
@@ -277,6 +293,7 @@ function passo(r){
 function ficha(r){
   const [t,s,k]=passo(r),i=cc.rows.indexOf(r),cs=curso(r.course);
   const avisos=[];
+  if(voltou(r))avisos.push('Esta pessoa já estava no CRM e preencheu o formulário de novo. Está interessada agora.');
   if(r.reinscrito)avisos.push('Já tinha se inscrito antes. Pergunte o que faltou da outra vez.');
   if(r.lead_key)avisos.push('Veio da lista de leads. O histórico de antes continua aqui.');
   if(!r.mobile)avisos.push('Sem celular válido na planilha.');
@@ -288,7 +305,7 @@ function ficha(r){
     r.cpf?['CPF',cpfFmt(r.cpf),copia(r.cpf,'CPF')]:null,
     ['Curso',cs||'Não informado',''],
     r.offer?['Forma de ingresso',r.offer,'']:null,
-    origemDe(r)?['Veio de',origemDe(r).longa,'']:(!r.offer&&r.origin?['Origem',r.origin,'']:null),
+    preenchido(r)?null:origemDe(r)?['Veio de',origemDe(r).longa,'']:(!r.offer&&r.origin?['Origem',r.origin,'']:null),
     ['Polo',poloNome(r.polo_id),''],
     r.created?[r.kind==='inscrito'?'Inscrição em':'Cadastro em',br(r.created)+' ('+(dias(r.created)===0?'hoje':dias(r.created)===1?'ontem':'há '+dias(r.created)+' dias')+')','']:null
   ].filter(Boolean);
@@ -304,6 +321,7 @@ function ficha(r){
    (r.notes?'<div class="obs-antiga" role="note"><span>Leia antes de chamar. Última anotação'+(r.author?' de <strong>'+esc(primeiro(r.author))+'</strong>':'')+(r.last_contact?' em '+br(r.last_contact):'')+'</span><p>'+esc(r.notes)+'</p></div>':'')+
    (avisos.length?'<ul class="cc-avisos">'+avisos.map(a=>'<li>'+a+'</li>').join('')+'</ul>':'')+semResp+'<div id="cc-tels"></div>'+wa+
    '<h4>Dados para a matrícula</h4><dl class="cc-dados">'+dados.map(d=>'<div><dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+d[2]+'</dd></div>').join('')+'</dl>'+
+   preenchido(r)+
    '<div class="cc-resultado"><h4>Como foi o contato?</h4><p class="crm-info">Escolha o resultado, escreva a anotação se quiser e clique em <strong>Salvar</strong> no rodapé.</p>'+
    '<button type="button" class="cc-opt cc-opt-mat cc-s-mat" data-s="Matrícula feita" aria-pressed="false" onclick="ccPick(this)">✓ Matrícula feita</button>'+
    '<div class="cc-opts" role="group" aria-label="Resultado do contato">'+btns+'</div>'+
@@ -389,11 +407,12 @@ window.ccSave=async function(s){
     // atualiza só esta pessoa na tela e já abre a próxima; a lista completa vem por trás (antes a ficha esperava a lista inteira)
     const propria=r.fkey===r.pkey;
     Object.assign(r,{status:s,next_contact:data?.next_contact||null,notes:note.trim()||r.notes,attempts:propria?(r.attempts||0)+1:1,last_contact:new Date().toISOString(),author:currentProfile?.name||r.author,version:propria?(r.version||0)+1:1,fkey:r.pkey});
+    if(cc.origens?.[r.pkey])cc.origens[r.pkey].voltou=false;
     if(s==='Lista negra')cc.rows=cc.rows.filter(x=>x.pkey!==r.pkey);
     cc.gravou=(cc.gravou||0)+1;const lk=await Promise.race([pLk,new Promise(ok=>setTimeout(()=>ok(null),400))]);if(lk){delete lk[r.pkey];cc.locks=lk;}
     render();setTimeout(()=>load(true),0);msg('Contato de '+primeiro(r.name)+' salvo ('+rot(s).toLowerCase()+').','ok');
     // nas listas gerais, só passa para quem é de hoje; não adianta quem está marcado para outro dia
-    const livre=['agenda','conv','fim','mat'].includes(cc.view),prox=filtered().find(x=>!cc.feitos.has(x.pkey)&&!travado(x)&&(livre||(ativo(x)&&(conversa(x)||!x.status||due(x))))),j=prox?cc.rows.indexOf(prox):-1;
+    const livre=['agenda','conv','fim','mat'].includes(cc.view),prox=filtered().find(x=>!cc.feitos.has(x.pkey)&&!travado(x)&&(livre||(ativo(x)&&(voltou(x)||conversa(x)||!x.status||due(x))))),j=prox?cc.rows.indexOf(prox):-1;
     if(j>=0)ccOpen(j);else msg('Contato de '+primeiro(r.name)+' salvo. Não há mais ninguém para chamar hoje nesta lista.','ok');
   }catch(e){cc.saving=false;document.querySelectorAll('.cc-opt,#cc-save').forEach(x=>x.disabled=false);$('edit-msg').textContent='Não salvou: '+e.message;}
 };

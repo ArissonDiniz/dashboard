@@ -1,0 +1,68 @@
+/* Visual do painel (16/12/2026): faixa da marca com a conta, menu preto fixo, visão geral mais enxuta. Carregar por último. */
+/* faixa da marca: rola junto com a página; quem fica fixo é o menu preto */
+.hdr{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:16px;min-height:72px;padding:10px clamp(16px,3vw,32px)!important}
+.hdr .brand,.hdr .brand-sub,.hdr .clock-c,.hdr .live-wrap{display:none!important}
+.hdr-r{flex:1;min-width:0}
+.hdr .account-bar{justify-content:flex-end;flex-wrap:nowrap;margin:0!important;gap:8px!important}
+.hdr #session-label{flex:0 1 auto;min-width:0;margin-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hdr .account-bar .btn{background:transparent!important;border:1.5px solid var(--preto)!important;box-shadow:none!important;text-decoration:none;white-space:nowrap}
+.hdr .account-bar .btn:hover{background:var(--preto)!important;color:var(--amarelo)!important}
+.hdr #admin-button{display:none!important}
+.wrap{padding-top:22px!important}
+
+/* abertura: semestre, período e meta num bloco só */
+.hero{padding:22px 26px!important}
+.hero-top{margin-bottom:0!important;align-items:center!important}
+.hero-top>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.hero .hero-title{font-size:28px!important;line-height:1.2}
+.hero .hero-polo{margin:0!important}
+.hero .hero-sub{display:none}
+.hero .filter-wrap{margin:14px 0 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;gap:8px 12px!important;flex-wrap:wrap}
+.hero .filter-wrap label,.hero .filter-wrap .fl{font-size:15px!important;font-weight:600!important;color:var(--preto)!important;text-transform:none!important;letter-spacing:0!important}
+.hero .filter-wrap .divv{display:none!important}
+.hero-stats{margin-top:16px!important}
+.hero .hs{background:#F6F6F4!important}
+.hero .hs:first-child{flex:2;background:var(--amarelo)!important;border:0!important}
+.hero .hs:first-child .hero-meta-barra{background:rgba(35,31,32,.18)}
+.hero .hs:first-child .hero-meta-barra span{background:var(--preto);box-shadow:none}
+.hero .hs-l{margin-top:4px}
+
+/* corrida por polo: uma linha limpa por polo, duas colunas no computador */
+.meta-unica .meta-bars{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.meta-unica .corrida-item{padding:0;border:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}
+.meta-unica .corrida-topo{grid-column:1/-1}
+.meta-unica .corrida-num em{font-style:normal;margin-left:8px;font-weight:600}
+.meta-unica .corrida-pista{grid-column:1/-1;height:12px!important;margin:0!important;border-radius:6px;overflow:hidden}
+.meta-unica .corrida-marca{display:none}
+.meta-unica .corrida-feito{top:0!important;height:12px!important;border-radius:0 4px 4px 0!important;background:var(--preto)!important;box-shadow:none!important}
+.meta-unica .corrida-item:has(.corrida-selo:not(.corrida-sem)) .corrida-feito{background:var(--verde)!important}
+.meta-unica .corrida-proximo{grid-column:1/-1;margin:0}
+@media (max-width:900px){.meta-unica .meta-bars{grid-template-columns:minmax(0,1fr)}}
+
+/* situação de cada polo: linhas numa lista só, sem cartão dentro de cartão */
+.card:has(>.tw>#polos-cartoes){background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+
+@media (max-width:900px){.hdr #session-label{display:none}}
+@media (max-width:700px){
+  .hdr{flex-wrap:wrap;min-height:0;gap:8px}
+  .hdr-r{flex:1 0 100%}
+  .hdr .account-bar{justify-content:flex-start;gap:6px!important}
+  .hdr .account-bar .btn{padding:6px 10px!important;font-size:14px!important}
+  .hero{padding:18px!important}
+  .hero .filter-wrap{display:grid;grid-template-columns:auto minmax(0,1fr)}
+}
+#polos-cartoes{padding:0!important}
+#rmi,.rank-toolbar .btn-gh{display:none!important}
+
+html[data-area=crm] .hdr,html[data-area=acomp] .hdr,html[data-area=adm] .hdr{display:none!important}
+@media (max-width:700px){
+  #areas-nav .an-in{align-items:center}#areas-nav button{justify-content:center}
+  .hdr .account-bar{width:100%}
+  .hero .filter-wrap label{display:contents!important}
+  .hero .filter-wrap select{width:100%!important;min-width:0!important}
+  .hero .filter-wrap #custom-dates{grid-column:1/-1;flex-wrap:wrap}
+  .hero-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+  .hero .hs{min-width:0!important;padding:12px 14px!important}.hero .hs:first-child{grid-column:1/-1}
+  .hero .hs:not(:first-child) .hs-v{font-size:21px!important}
+}
+.periodo-titulo,.periodo-explica,.periodo-op:not([aria-checked="true"]){color:var(--preto)!important;font-size:15px}
