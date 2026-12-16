@@ -97,11 +97,14 @@ function abrir(on){
   pop.querySelector('#fg-limpar').onclick=()=>{st.polo='';st.colab='';salvar();aplicar();abrir(false);};
 }
 // espera o painel abrir; reaplica se o menu for recriado (sair e entrar) ou os dados recarregarem
-let ultimoSnap=null;
+let ultimoSnap=null,ultimoCRM=-1,volta=0;
 setInterval(()=>{
   if(typeof dashboardSession==='undefined'||!dashboardSession||typeof snapshot==='undefined'||!snapshot||typeof rawRows==='undefined'||!rawRows.length){ultimoSnap=null;return;}
   if(!document.getElementById('fg'))montar();
   if(ultimoSnap!==snapshot){ultimoSnap=snapshot;aplicar(true);}
-  else{esconderAntigos();try{if(window.AREAS_recontar)window.AREAS_recontar();if(window.ccFG&&!document.getElementById('cc-dialog')?.open)window.ccFG();}catch{}}
+  else{esconderAntigos();try{if(window.AREAS_recontar)window.AREAS_recontar();
+    // contar o CRM é pesado: só quando a lista muda de tamanho ou a cada 10 s (antes era a cada 0,7 s e travava os efeitos)
+    const n=window.ccAutores?window.ccAutores().length:0;volta++;
+    if(window.ccFG&&!document.getElementById('cc-dialog')?.open&&(n!==ultimoCRM||volta%15===0)){ultimoCRM=n;window.ccFG();}}catch{}}
 },700);
 })();

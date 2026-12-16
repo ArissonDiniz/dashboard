@@ -5,7 +5,7 @@ html.ef-entrada :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra sp
 .rbg:nth-child(3) .rbf,.ci:nth-child(3) .ci-f{animation-delay:.1s}
 .rbg:nth-child(4) .rbf,.ci:nth-child(4) .ci-f{animation-delay:.15s}
 .rbg:nth-child(5) .rbf,.ci:nth-child(5) .ci-f{animation-delay:.2s}
-@keyframes ef-barra{from{width:0}}
+@keyframes ef-barra{from{transform:scaleX(0);transform-origin:0 50%}to{transform:none;transform-origin:0 50%}}
 /* cards e linhas da lista surgem */
 html.ef-entrada :is(.kpi,.ci,.hs){animation:ef-sobe .45s ease both}
 .kpi:nth-child(2),.hs:nth-child(2){animation-delay:.05s}.kpi:nth-child(3),.hs:nth-child(3){animation-delay:.1s}.kpi:nth-child(4){animation-delay:.15s}.kpi:nth-child(5){animation-delay:.2s}.kpi:nth-child(6){animation-delay:.25s}
@@ -74,3 +74,12 @@ html.ef-pronto .hero-meta-barra span,html.ef-pronto .kx-barra span,html.ef-pront
 html.ef-pronto .tier-fill{animation:none}
 /* depois da entrada, nenhum bloco da Visão geral refaz a animação de surgir */
 html.ef-pronto :is(.card,.hero,.filter-wrap,.proj){animation:none}
+
+/* blocos surgindo só ao rolar para baixo (16/12/2026) */
+.ef-ver{opacity:0!important;transform:translateY(22px)!important;animation:none!important}
+.ef-ja{animation:none!important}
+.ef-vem{transition:opacity .5s ease var(--ef-atraso,0ms),transform .6s cubic-bezier(.22,1,.36,1) var(--ef-atraso,0ms)!important}
+@media (prefers-reduced-motion:reduce){.ef-ver{opacity:1!important;transform:none!important}}
+@media print{.ef-ver{opacity:1!important;transform:none!important}}
+/* algarismos com a mesma largura enquanto contam: o texto ao lado não treme */
+.ef-num{font-variant-numeric:tabular-nums}

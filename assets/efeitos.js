@@ -41,33 +41,81 @@ document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.fi
 
 // ── números contando: uma única vez, na abertura do painel (16/12/2026, pedido do Arisson) ──
 // Só na tela que abriu e só no que está à vista. Terminou, desliga: atualizações, filtros e rolagem mostram o número direto.
-// Blocos surgindo ao rolar continuam fora (apareciam, sumiam e voltavam).
 (function contarNaAbertura(){
   if(calmo)return;
   const raiz={'#crm':'#cc-meudia','#acompanhamento':'#crm-meudia'}[location.hash]||'#app-shell';
-  const NUM='.hs-v,.kpi-v,.kx-item strong,.dia-grande strong,.dia-pn,.corrida-num strong,.pc-resumo strong',DUR=700;
-  const aVista=()=>{const r=document.querySelector(raiz);if(!r||!r.offsetParent&&raiz!=='#app-shell')return [];
-    return [...r.querySelectorAll(NUM)].filter(el=>{if(raiz==='#app-shell'&&el.closest('dialog'))return false;const q=el.getBoundingClientRect();return q.height&&q.top<innerHeight&&q.bottom>0;});};
-  let fim=false,contando=false,atual=0;
-  const passo=(p)=>{atual=p;const e=1-Math.pow(1-p,3);
-    for(const el of aVista()){
-      // a tela pode redesenhar no meio: o valor certo é sempre o último que o painel escreveu
-      if(el._cnt===undefined||el.textContent!==el._cnt){el._cert=el.textContent;el._cnt=el.textContent;}
-      const m=el._cert.match(/^(\s*)(\d[\d.]*)([^]*)$/);if(!m||el.children.length||/^\/\d|:/.test(m[3]))continue; // data e hora não contam
+  const NUM='.hs-v,.kpi-v,.kx-item strong,.dia-grande strong,.dia-pn,.corrida-num strong,.pc-resumo strong',DUR=750;
+  let nums=null,fim=false,atual=0;
+  // acha os números uma vez só; mexe no texto por dentro (data), para não acordar os outros vigias da página a cada quadro
+  function achar(){
+    const r=document.querySelector(raiz);if(!r||!r.offsetParent&&raiz!=='#app-shell')return [];
+    const l=[];for(const el of r.querySelectorAll(NUM)){
+      if(raiz==='#app-shell'&&el.closest('dialog'))continue;const q=el.getBoundingClientRect();if(!q.height||q.top>=innerHeight||q.bottom<=0)continue;
+      const no=el.firstChild;if(!no||no.nodeType!==3||el.childNodes.length!==1)continue;
+      const certo=el._num&&el._num.no===no&&no.data===el._num.posto?el._num.certo:no.data;
+      const m=certo.match(/^(\s*)(\d[\d.]*)([^]*)$/);if(!m||/^\/\d|:/.test(m[3]))continue; // data e hora não contam
       const n=parseInt(m[2].replace(/\./g,''),10);if(!n||n>99999)continue;
-      const v=Math.round(n*e);el._cnt=p>=1?el._cert:m[1]+(m[2].includes('.')?v.toLocaleString('pt-BR'):v)+m[3];if(el.textContent!==el._cnt)el.textContent=el._cnt;
-    }};
-  const acabar=()=>{if(fim)return;fim=true;obs.disconnect();document.querySelectorAll(NUM).forEach(el=>{if(el._cnt!==undefined&&el.textContent===el._cnt)el.textContent=el._cert;});};
-  const obs=new MutationObserver(()=>contando?passo(atual):comecar());
+      l.push(el._num={el,no,certo,posto:no.data,n,ant:m[1],dep:m[3],mil:m[2].includes('.')});
+    }
+    return l;
+  }
+  function pintar(p){
+    atual=p;const e=1-Math.pow(1-p,3);
+    for(const x of nums){if(x.no.data!==x.posto)continue; // o painel escreveu por cima: vale o dele
+      const v=Math.round(x.n*e),s=p>=1?x.certo:x.ant+(x.mil?v.toLocaleString('pt-BR'):v)+x.dep;if(s!==x.posto)x.no.data=x.posto=s;}
+  }
+  const acabar=()=>{if(fim)return;fim=true;obs.disconnect();pintar(1);for(const x of nums)x.el.classList.remove('ef-num');};
+  const obs=new MutationObserver(()=>{if(!nums)return comecar();nums=achar();pintar(atual);}); // a tela redesenhou no meio: refaz antes de aparecer
   function comecar(){
-    if(!aVista().length)return;
+    const l=achar();if(!l.length)return;
     if(document.hidden){obs.disconnect();return;} // aba em segundo plano: mostra o número direto
-    contando=true;const t0=performance.now();passo(0); // se a tela redesenhar no meio, o observador refaz antes de aparecer
-    const q=t=>{if(fim)return;const p=Math.min(1,Math.max(0,(t-t0)/DUR));passo(p);if(p<1)requestAnimationFrame(q);else acabar();};
-    requestAnimationFrame(q);setTimeout(acabar,DUR+400);
+    nums=l;for(const x of l)x.el.classList.add('ef-num');pintar(0);
+    obs.disconnect();obs.observe(H,{childList:true,subtree:true});
+    let ant=0,feito=0;
+    // se o navegador engasgar num quadro, a contagem continua de onde parou em vez de pular
+    const q=t=>{if(fim)return;if(ant)feito+=Math.min(t-ant,34);ant=t;const p=Math.min(1,feito/DUR);pintar(p);p<1?requestAnimationFrame(q):acabar();};
+    requestAnimationFrame(q);setTimeout(acabar,2000);
   }
   obs.observe(H,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden','open','class']});
-  setTimeout(()=>obs.disconnect(),60000);comecar();
+  setTimeout(()=>{if(!nums)obs.disconnect();},60000);comecar();
+})();
+
+// ── blocos surgindo só ao rolar para baixo (16/12/2026, pedido do Arisson) ──
+// O bloco é escondido antes, ainda fora da tela, e nunca depois de visto: por isso não pisca.
+// "fundo" é o ponto mais baixo já visto da página; acima dele tudo aparece direto (subir, atualizar, filtrar).
+(function surgirDescendo(){
+  if(calmo)return;
+  const BLOCO=':is(.card,.kpi,.hs,.ci,.admin-section)';
+  let fundo=scrollY+innerHeight,ag=0;const escondidos=new Set();
+  const io=new IntersectionObserver(()=>mostrar());
+  function mostrar(){
+    let i=0;const fim=scrollY+innerHeight>=document.documentElement.scrollHeight-40;
+    for(const el of [...escondidos]){
+      if(!el.isConnected){escondidos.delete(el);io.unobserve(el);continue;}
+      const r=el.getBoundingClientRect();
+      if(r.height&&r.top>innerHeight*.95&&!(fim&&r.top<innerHeight))continue;
+      escondidos.delete(el);io.unobserve(el);
+      if(r.bottom>0&&r.height){el.style.setProperty('--ef-atraso',Math.min(i++,5)*60+'ms');el.classList.add('ef-vem');}
+      el.classList.add('ef-ja');el.classList.remove('ef-ver');
+      setTimeout(()=>{el.classList.remove('ef-vem');el.style.removeProperty('--ef-atraso');},1000);
+    }
+    fundo=Math.max(fundo,scrollY+innerHeight);
+  }
+  function esconder(){
+    const raiz=document.querySelector('#app-shell');if(!raiz)return;
+    for(const el of raiz.querySelectorAll(BLOCO)){
+      if(el._desce||el.closest('dialog')||el.parentElement.closest('.ef-ver'))continue;
+      const r=el.getBoundingClientRect();if(!r.height)continue;el._desce=1;
+      // listas de alunos nunca ficam escondidas: ninguém pode achar que a lista acabou
+      if(r.top+scrollY<fundo+10||el.querySelector('.ef-ver,.crm-list,#crm-editor'))continue;
+      el.classList.add('ef-ver');escondidos.add(el);io.observe(el);
+    }
+  }
+  const rever=()=>{esconder();mostrar();};
+  let rv=0;new MutationObserver(()=>{if(!rv){rv=1;requestAnimationFrame(()=>{rv=0;rever();});}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
+  addEventListener('scroll',()=>{if(!ag){ag=1;requestAnimationFrame(()=>{ag=0;mostrar();});}},{passive:true});
+  addEventListener('resize',mostrar);addEventListener('beforeprint',()=>escondidos.forEach(el=>el.classList.remove('ef-ver')));
+  rever();
 })();
 
 // ── barra de leitura no topo e botão "voltar ao topo" ──
