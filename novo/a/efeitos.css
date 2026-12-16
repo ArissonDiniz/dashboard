@@ -37,11 +37,7 @@ html.ef-entrada :is(.kpi,.ci,.hs){animation:ef-sobe .45s ease both}
 /* depois de aberto, redesenhos não repetem a entrada (evita o "pisca e volta") */
 html.ef-pronto .hero-meta-barra span,html.ef-pronto .kx-barra span,html.ef-pronto .rbf,html.ef-pronto .ci-f,html.ef-pronto .pc-barra span,html.ef-pronto .corrida-feito,html.ef-pronto .kpi,html.ef-pronto .ci,html.ef-pronto .hs{animation:none}
 
-/* ── surgir ao rolar (29/11/2026) ── */
-.ef-ver{opacity:0;transform:translateY(22px) scale(.985)}
-html .ef-visto.ef-visto{animation:ef-surge .7s cubic-bezier(.22,1,.36,1) var(--ef-atraso,0ms) both}
 @keyframes ef-surge{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
-html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc-barra span,.corrida-feito,.meta-bars span,.mb-f,[class*="barra"]>span){animation:ef-barra 1s cubic-bezier(.2,.7,.2,1) calc(var(--ef-atraso,0ms) + .15s) both}
 /* cartões respondem ao mouse */
 @media (hover:hover){
   .kpi,.hs,.cc-kpi{transition:box-shadow .25s ease}
@@ -62,8 +58,7 @@ html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc
 .ef-topo.on{opacity:1;transform:none;pointer-events:auto}
 .ef-topo:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){
-  .ef-ver{opacity:1;transform:none}
-  html .ef-visto.ef-visto,html .ef-visto *,#crm-editor,.mbox{animation:none!important}
+  #crm-editor,.mbox{animation:none!important}
   .card:hover,.kpi:hover,.hs:hover,.btn:active{transform:none}
 }
 /* painel do CRM entrando */
@@ -77,3 +72,5 @@ html.ef-pronto .ef-visto :is(.hero-meta-barra span,.kx-barra span,.rbf,.ci-f,.pc
 
 /* barra de meta não recomeça a animação a cada atualização */
 html.ef-pronto .tier-fill{animation:none}
+/* depois da entrada, nenhum bloco da Visão geral refaz a animação de surgir */
+html.ef-pronto :is(.card,.hero,.filter-wrap,.proj){animation:none}

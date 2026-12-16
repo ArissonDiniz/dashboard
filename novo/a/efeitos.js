@@ -1,44 +1,17 @@
-// Efeitos visuais (29/11/2026): números contando, barras crescendo e skeleton no carregamento.
+// Efeitos visuais (29/11/2026): barras crescendo na entrada e skeleton no carregamento.
 // Tudo respeita "reduzir movimento" do computador.
 (function(){
 'use strict';
 const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ── números contando ──
-const NUM='.hs-v,.kpi-v,.kx-item strong,.ci-n,.dia-grande strong,.dia-pn,.corrida-num strong,.an-n,.pc-resumo strong';
-// o painel redesenha os cards a cada atualização: o valor anterior fica guardado pela posição, não pelo elemento
-const ultimo=new Map();
-function chave(el){const c=el.className||el.tagName,dono=el.closest('[id]'),irm=dono?[...dono.querySelectorAll(el.tagName+(el.className?'.'+[...el.classList].join('.'):''))]:[];return (dono?dono.id:'')+'|'+c+'|'+irm.indexOf(el)+'|'+(el.closest('.kpi,.hs,.ci,.dia-passo')?.querySelector('.kpi-l,.hs-l,.ci-t,.dia-pt,span')?.textContent||'');}
 // entradas (cards surgindo, barras crescendo) só uma vez: quando os primeiros números aparecem
-const H=document.documentElement;
+const H=document.documentElement;H.classList.add('ef-entrada'); // ligada antes dos blocos existirem, senão eles aparecem, somem e voltam
 (function vigiaEntrada(){
   if(H.classList.contains('ef-pronto'))return;
   const k=document.querySelector('.kpi-v,.dia-grande strong');
-  if(k&&k.offsetParent){H.classList.add('ef-entrada');setTimeout(()=>{H.classList.remove('ef-entrada');H.classList.add('ef-pronto');},1600);return;}
+  if(k&&k.offsetParent){setTimeout(()=>{H.classList.remove('ef-entrada');H.classList.add('ef-pronto');},1600);return;}
   setTimeout(vigiaEntrada,150);
 })();
-function contar(el){
-  if(el._contando)return;
-  if(!el._visto&&!calmo&&!numVistos.has(chave(el))){const r=el.getBoundingClientRect();if(r.height&&r.top>innerHeight){if(!el._pend){el._pend=1;ioNum.observe(el);}return;}}
-  el._visto=1;
-  const txt=el.textContent.trim(),m=txt.match(/^(\d[\d.]*)(.*)$/);if(!m)return;
-  const fim=parseInt(m[1].replace(/\./g,''),10),resto=m[2];if(!isFinite(fim))return;
-  const k=chave(el),ini=ultimo.has(k)?ultimo.get(k):(H.classList.contains('ef-pronto')?fim:0);ultimo.set(k,fim);
-  if(calmo||ini===fim||fim>99999)return;
-  const fmt=n=>(m[1].includes('.')?n.toLocaleString('pt-BR'):String(n))+resto,t0=performance.now(),dur=fim-ini>20?800:450;
-  el._contando=true;
-  const passo=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(Math.round(ini+(fim-ini)*e));
-    if(p<1)requestAnimationFrame(passo);else{el.textContent=txt;el._contando=false;}};
-  requestAnimationFrame(passo);
-}
-const numVistos=new Set();
-const ioNum=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioNum.unobserve(el);el._pend=0;el._visto=1;const k=chave(el);if(numVistos.has(k))return;numVistos.add(k);ultimo.set(k,0);setTimeout(()=>contar(el),180);}),{rootMargin:'0px 0px -8% 0px'});
-function varrer(raiz){if(raiz.nodeType!==1)return;if(raiz.matches?.(NUM))contar(raiz);raiz.querySelectorAll?.(NUM).forEach(contar);}
-new MutationObserver(ms=>{for(const m of ms){
-  if(m.type==='characterData'){const el=m.target.parentElement;if(el&&el.matches(NUM))contar(el);continue;}
-  m.addedNodes.forEach(n=>{if(n.nodeType===3){const el=n.parentElement;if(el&&el.matches(NUM))contar(el);}else varrer(n);});
-}}).observe(document.body,{childList:true,subtree:true,characterData:true});
-
 // ── skeleton enquanto o painel carrega ──
 function esqueleto(){
   const l=document.getElementById('loading');if(!l||l.querySelector('.skel'))return;
@@ -66,31 +39,8 @@ ligarFicha();
 // ── botão confirma ao salvar ──
 document.addEventListener('click',e=>{const b=e.target.closest('.dia-comecar,.ficha-copia');if(!b||calmo)return;b.classList.remove('ef-toque');void b.offsetWidth;b.classList.add('ef-toque');},true);
 
-// ── surgir ao rolar (29/11/2026): cada bloco aparece quando entra na tela ──
-const BLOCO='.card,.kpi,.hs,.ci,.kg>*,.meudia,.cc-kpi,.cc-p-card,.dia-passo,.admin-section';
-const ioBloco=new IntersectionObserver(es=>{
-  let i=0;
-  es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target;ioBloco.unobserve(el);
-    el.style.setProperty('--ef-atraso',Math.min(i++,6)*60+'ms');
-    el.classList.remove('ef-ver');el.classList.add('ef-visto');
-    setTimeout(()=>{el.classList.remove('ef-visto');el.style.removeProperty('--ef-atraso');},1400);});
-},{rootMargin:'0px 0px -6% 0px',threshold:.08});
-// o painel redesenha os blocos sozinho: quem já apareceu uma vez não some de novo (era a "piscadeira")
-const vistos=new Set();
-function lugar(el){let k='',e=el;for(let i=0;e&&i<6&&e!==document.body;i++){if(e.id){k=e.id+'>'+k;break;}const pai=e.parentElement;k=(e.className&&typeof e.className==='string'?e.className.split(' ')[0]:e.tagName)+':'+(pai?[...pai.children].indexOf(e):0)+'>'+k;e=pai;}return k;}
-function registrar(el){
-  if(el._ef||calmo)return;const r=el.getBoundingClientRect();if(!r.height)return;el._ef=1;
-  // listas de alunos/pessoas nunca ficam escondidas: ninguém pode achar que a lista acabou
-  if(el.closest('dialog,#crm-editor,#modal')||el.querySelector('table,.rank-list,.crm-list,#cursos-list,[class*="lista"]'))return;
-  const k=lugar(el);if(vistos.has(k))return;vistos.add(k);
-  if(r.top<innerHeight*.94)return; // já está na tela: fica como está
-  el.classList.add('ef-ver');ioBloco.observe(el);
-}
-let agendado=0;
-function procurar(){if(agendado)return;agendado=1;requestAnimationFrame(()=>{agendado=0;document.querySelectorAll(BLOCO).forEach(registrar);});}
-new MutationObserver(procurar).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','hidden','style']});
-document.addEventListener('scroll',procurar,{capture:true,passive:true});
-procurar();
+// Tirados em 16/12/2026 a pedido do Arisson: blocos surgindo ao rolar e números contando do zero.
+// O bloco aparecia, sumia e voltava, e o número mostrava valor falso por um instante. Não recolocar.
 
 // ── barra de leitura no topo e botão "voltar ao topo" ──
 const barra=document.createElement('div');barra.className='ef-progresso';barra.setAttribute('aria-hidden','true');
